@@ -30,7 +30,7 @@ export function plate(S, { a = [0, 360], v = [0, 1], o = .008, t = .011, nu, nv 
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); if (ring) { const m = g.attributes.normal; for (let j = 0; j < vs.length; j++) { const A = j * w, Z = A + w - 1, x = m.getX(A) + m.getX(Z), y = m.getY(A) + m.getY(Z), z = m.getZ(A) + m.getZ(Z), l = Math.hypot(x, y, z) || 1; m.setXYZ(A, x / l, y / l, z / l); m.setXYZ(Z, x / l, y / l, z / l); } } return g;
 }
 const P = (role, g, ...a) => { if (g.attributes.uv) g.deleteAttribute('uv'); const q = part(g, '#000', ...a); q.attributes.color.array.fill(role); return q; };
-const LQ = CFG.lite ? .74 : 1, lod = o => { if (o.nv) o.nv = Math.max(2, Math.round(o.nv * LQ)); if (o.nu) o.nu = Math.max(3, Math.round(o.nu * LQ)); return o; };
+const LQ = CFG.lite ? .66 : 1, lod = o => { if (o.nv) o.nv = Math.max(2, Math.round(o.nv * LQ)); if (o.nu) o.nu = Math.max(3, Math.round(o.nu * LQ)); return o; };
 const pl = (role, S, o = {}, ...a) => P(role, plate(S, lod(o)), ...a);
 // a patch of clothing or skin in its true colour
 const hc = (col, S, o = {}, ...a) => part(plate(S, lod(o)), col, ...a), hp = (col, g, ...a) => part(g, col, ...a);

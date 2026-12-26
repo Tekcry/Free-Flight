@@ -53,6 +53,10 @@ The gearbox is manual and the driver shifts for you. To change gear yourself, pa
 
 The car is a simulation, stepped 600 times a second: 1735 kg on four sprung wheels with dampers and anti-roll bars, tyres with a slip curve that heat up, a V8 with a flywheel, clutch, five gears and a limited-slip live axle, brakes that glow and fade, and grip that depends on the ground. It dents, breaks lamps and glass, loses power and can be wrecked. Call another with D-pad down.
 
+## Earth
+
+Seven cities joined by motorways, and countryside between them. Buildings that stand on a street have shop fronts, lobbies or a front door, lit at night. Pavements carry traffic signals, benches, bins, hydrants, post boxes, bus stops and parked cars, all of which can be knocked over. About 230 small places are scattered over the land: homesteads with paddocks and crops, forest camps with lookout towers, desert outposts, snow huts, beach huts with jetties, and stilt huts in the jungle and marsh. A last pass at start-up removes anything that ended up in a carriageway or inside a wall.
+
 ## Planets
 
 Fly there, or use Travel in the pause menu.

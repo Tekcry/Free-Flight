@@ -1,7 +1,7 @@
 // The ship: a one-seat fighter that hovers on four lift jets and leaves on two main engines.
 // While it is being flown the player's own physics drive it; the rest of the time it looks after itself.
 import * as T from 'three';
-import { U, toon, part, merge, v3, clamp, lerp, ss, damp, noise } from './util.js';
+import { U, CFG, toon, part, merge, v3, clamp, lerp, ss, damp, noise } from './util.js';
 import { skin, plate, flame, burnJet, suitMat, paletteOf } from './suit.js';
 
 const A = v3(), B = v3(), C = v3(), Q = new T.Quaternion(), M = new T.Matrix4(), X = v3(1, 0, 0), Y = v3(0, 1, 0), Zz = v3(0, 0, 1), r1 = () => Math.random() * 2 - 1;
@@ -66,7 +66,7 @@ export class Craft {
   // keep a point at least `r` above the ground, wherever down is
   lift(p, r) { const gl = this.solids.gl; if (gl) { const h = gl.floor(p, N2); if (h < r) p.addScaledVector(N1.copy(p).sub(gl.c).normalize(), r - h); } else { const y = this.world.height(p.x, p.z) + r; if (p.y < y) p.y = y; } }
   update(dt, time) {
-    const P = this.player, g = this.g; this.wait = Math.max(0, this.wait - dt); const near = this.on || g.position.distanceTo(P.pos) < 4000;
+    const P = this.player, g = this.g; this.wait = Math.max(0, this.wait - dt); const near = this.on || this.state !== 'park' || g.position.distanceTo(P.pos) < (CFG.lite ? 800 : 1500); // a parked ship far away is not drawn
     if (this.on) { this.p.copy(P.pos); this.q.copy(P.q).multiply(Q.setFromAxisAngle(Zz, P.roll)); this.v.copy(P.vel); for (const k in this.jet) this.jet[k] = P.sj[k]; }
     else if (this.state === 'call') { // flies itself in along a closing curve and arrives exactly on the pilot
       this.t += dt; const T0 = 2.3, u = clamp(this.t / T0), e = (1 - u) ** 2.4, tgt = B.copy(P.pos).addScaledVector(P.up, P.grounded ? .45 : 0); A.copy(this.from).sub(tgt).multiplyScalar(e).addScaledVector(P.up, Math.sin(u * Math.PI) * 16 * (1 - u)); const old = C.copy(this.p); if (this.t <= dt * 1.5) old.copy(this.from); this.p.copy(tgt).add(A); this.lift(this.p, 1.5); this.v.copy(this.p).sub(old).divideScalar(Math.max(dt, .001)); A.copy(this.v).addScaledVector(P.up, -.6 * this.v.dot(P.up)); const f = A.lengthSq() > 9 ? A.normalize() : A.set(0, 0, 1).applyQuaternion(this.q); if (u > .75) f.lerp(P.fwd(C), ss(.75, 1, u)).normalize(); C.crossVectors(P.up, f).normalize(); const up = v3().crossVectors(f, C); Q.setFromRotationMatrix(M.makeBasis(C, up, f)); this.q.slerp(Q, 1 - Math.exp(-dt * 9)); this.jet.boot = lerp(1.1, .3, ss(.4, .9, u)); this.jet.palm = this.jet.back = ss(.4, .9, u); if (P.rag) { if (u > .8) { this.state = 'auto'; } } else if (u >= 1) this.board(); }

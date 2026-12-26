@@ -45,7 +45,7 @@ export class Destruct {
     if (o.t === 8) return o.gl.smash(o, v3(nx, ny, nz), vn);
     const p = this.player, v = p.vel, sp = v.length();
     if (o.t === 9) { if (vn < 6.5) return false; this.plant(o, v, sp); v.multiplyScalar(o.K.chunk ? .9 : o.K.r * o.s > .9 ? .94 : .985); return true; }
-    if (o.lamp !== undefined) { if (vn < 5) return false; this.off(o); this.topple(this.scenery.lamps.refs, o.lamp, v, sp, 7, .3); this.fx.sparks(p.pos, 26, 12); this.snd.clang(.5); this.score++; return true; }
+    if (o.lamp !== undefined) { if (vn < (o.kv || 5)) return false; this.off(o); this.topple((o.kit || this.scenery.lamps).refs, o.lamp, v, sp, o.kh || 7, .3); this.fx.sparks(p.pos, 26, 12); this.snd.clang(.5); this.score++; return true; }
     if (o.balloon) { const b = o.balloon; if (vn < 4) return false; this.off(o); b.pop = 1; b.v = 2; this.snd.pop(); this.fx.puff(p.pos, 26, C.set(b.c).toArray(), 12, 1.6); this.chunks(o.x, o.y, o.z, 26, .5, [b.c, '#ffffff'], A.set(0, 2, 0), 9, 9, 6, .25); this.note('Balloon popped'); return true; }
     if (o.rock) { if (vn < 12) return false; const k = o.rock; this.off(o); k.m.getMatrixAt(k.i, M2); (this.rocks ||= []).push([k.m, k.i, M2.clone()]); k.m.setMatrixAt(k.i, HIDE); k.m.instanceMatrix.needsUpdate = true; const n = Math.min(90, 22 + o.r * 2 | 0); this.chunks(o.x, o.y, o.z, n, o.r * .24, ['#8d86a0', '#b9a99a', '#6f6a86'], A.copy(v).multiplyScalar(.25), o.r * .6, 10 + sp * .08, 16, 0); this.fx.puff(p.pos, 40, [.62, .58, .66], 12 + o.r * .3, 2 + o.r * .12); this.fx.sparks(p.pos, 60, 30); this.bang(.9); v.multiplyScalar(.82); return true; }
     if (o.ship) { if (vn > 60) this.ship(o.ship, vn / 90); return !!o.ship.hit; }
@@ -65,7 +65,7 @@ export class Destruct {
   hurt(g, e, v) { if (g.dead) return; g.dmg += e; if (g.dmg > g.hp) this.collapse(g, v); }
   collapse(g, v) {
     g.dead = true; let top = 0; for (const o of g.solids) { this.off(o); top = Math.max(top, o.y1 ?? 0); } const h = Math.max(6, top - g.y), k = Math.hypot(v.x, v.z) || 1, parts = g.parts.filter(q => q[0].refs).map(([l, i]) => ({ r: l.refs, i, m: (this.save(l.refs, i), l.refs.get(i, new T.Matrix4())), k: Math.random() })).filter(q => q.m.elements[13] > -900); this.falls.push({ g, h, parts, t: 0, T: clamp(1.5 + h / 42, 1.6, 6.5), ax: v3(v.z / k, 0, -v.x / k), w: Math.max(g.w, 8), y: g.y, d: 0 }); this.snd.collapse(clamp(h / 150, .25, 1)); this.cam.shake(.6 + Math.min(1, h / 120)); this.input.rumble(1, .6, 700); if (h > 40) this.note('Building down');
-    for (const o of this.solids.list) if (o.lamp !== undefined && !o.off && Math.hypot(o.x - g.x, o.z - g.z) < g.w * .8) { this.off(o); this.topple(this.scenery.lamps.refs, o.lamp, A.set(o.x - g.x, 0, o.z - g.z).normalize().multiplyScalar(20), 20, 7, .3); }
+    for (const o of this.solids.list) if (o.lamp !== undefined && !o.off && Math.hypot(o.x - g.x, o.z - g.z) < g.w * .8) { this.off(o); this.topple((o.kit || this.scenery.lamps).refs, o.lamp, A.set(o.x - g.x, 0, o.z - g.z).normalize().multiplyScalar(20), 20, 7, .3); }
   }
   // cut right through at one height: the top slides off and falls, the stump stays standing
   sever(g, y, v) {
@@ -96,7 +96,7 @@ export class Destruct {
     for (const s of this.life.cars) s.each(p, r, (i, t) => { const dx = t[0] - p.x, dy = t[1] - p.y, dz = t[2] - p.z, d = Math.hypot(dx, dy, dz); this.car(s, i, t, A.set(dx / (d + .1), .7, dz / (d + .1)).multiplyScalar((10 + 26 * pow) * (1 - d / r * .7))); });
     for (const o of this.loose) { const d = o.p.distanceTo(p); if (d < r) { o.v.add(A.copy(o.p).sub(p).setY(4).normalize().multiplyScalar(18 * pow * (1 - d / r))); o.rest = 0; } }
     if (p.y < r + 30) for (const b of this.ships.L) { const d = Math.hypot(b.x - p.x, b.z - p.z) - b.t.w * .5; if (d < r * 1.6) { b.push = Math.min(2, (b.push || 0) + pow * (1 - d / r / 1.6) * 2); if (d < r * .5) this.ship(b, pow * 2.2); } }
-    const seen = new Set(); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of this.solids.near(p.x + i * 60, p.z + j * 60) || []) if (o.lamp !== undefined && !o.off && !seen.has(o)) { seen.add(o); const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < r * .8) { this.off(o); this.topple(this.scenery.lamps.refs, o.lamp, A.set(dx, 0, dz).normalize().multiplyScalar(24), 24, 7, .3); } }
+    const seen = new Set(); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of this.solids.near(p.x + i * 60, p.z + j * 60) || []) if (o.lamp !== undefined && !o.off && !seen.has(o)) { seen.add(o); const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < r * .8) { this.off(o); this.topple((o.kit || this.scenery.lamps).refs, o.lamp, A.set(dx, 0, dz).normalize().multiplyScalar(24), 24, 7, .3); } }
   }
   // s: which stream, i: which one, t: where it is and which way it points
   car(s, i, t, v) {

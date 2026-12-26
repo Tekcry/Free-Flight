@@ -20,7 +20,7 @@ There is no build step. `index.html` is at the root, so Pages can serve the `mai
 |---|---|---|
 | Left stick | W A S D | Run. Flying: turn, climb and dive. Hovering: turn, move forward and back. In the ship: turns it only |
 | Right stick | Mouse | Look and aim |
-| RT | Shift | Thrust |
+| RT | Shift | Thrust. From the ground the ship lifts straight up first, then flies forward |
 | LT | X | Air brake |
 | RB | E or click | Fire |
 | X | R | Change weapon |
@@ -62,6 +62,7 @@ Fly there, or use Travel in the pause menu.
 - `js/craft.js`, `js/cockpit.js` - the starfighter and its cockpit
 - `js/car.js`, `js/carbody.js`, `js/cabin.js`, `js/v8.js` - the muscle car, its inside and its engine sound
 - `js/planets.js`, `js/orb.js`, `js/wild.js`, `js/wilds.js`, `js/worlds.js` - the four planets and what lives there
+- `js/synth.js`, `js/audio.js` - every engine, blast and impact sound, generated in the background at start-up, and the mixer
 - `js/weapons.js`, `js/destruct.js` - weapons and damage
 - `js/world.js`, `js/gen.js`, `js/city.js`, `js/flora.js`, `js/life.js`, `js/ships.js` - terrain, cities, plants, people, animals and boats
 - `js/sky.js`, `js/water.js`, `js/fx.js`, `js/post.js` - sky and space, ocean, effects and final picture

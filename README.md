@@ -30,7 +30,7 @@ There is no build step. `index.html` is at the root, so Pages can serve the `mai
 | L3 | B | Boost, or sprint on foot |
 | Y | F | Jets off and on |
 | LB | Q | Barrel roll |
-| R3 | Z / V | Camera distance, or cockpit view in the ship. Hold to look ahead |
+| R3 | Z / V | Shoulder, close, normal or far camera. In the ship: chase, cockpit, far or wide. Hold to look ahead |
 | D-pad left / right | G / T | Suit colours / time of day |
 | View / Menu | H / P | Hide display / pause |
 

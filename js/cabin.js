@@ -3,7 +3,6 @@
 import * as T from 'three';
 import { U, part, merge, v3, clamp, lerp, damp, ss } from './util.js';
 import { FIST, block } from './cockpit.js';
-import { suitMat } from './suit.js';
 import { EYE, SLICE as S0, cu } from './carbody.js';
 import { STEER } from './carsim.js';
 
@@ -64,11 +63,11 @@ export class Cabin {
     // mirror: shows the sky and light behind, from the same reflection the paint uses
     { const f = mesh(part(block(.235, .070, .022, .018), BLK, .37, .095, -.455, .10, -.36)); void f; const m = new T.Mesh(new T.PlaneGeometry(.215, .054).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(.10, -.36, 0))).translate(.365, .0965, -.4425), new T.ShaderMaterial({ uniforms: u, vertexShader: `uniform float uIn; varying vec3 vP,vN; void main(){ vP=position; vN=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); ${SLICE} }`, fragmentShader: `varying vec3 vP,vN; uniform samplerCube uEnv; uniform float uEnvK; uniform vec3 uZen,uFogC; uniform mat3 uQ; void main(){ vec3 r=reflect(normalize(vP),normalize(vN)); r=uQ*r; vec3 c=uEnvK>.01?textureLod(uEnv,r,.6).rgb:mix(uFogC*.4,mix(uFogC,uZen,clamp(r.y*2.,0.,1.)),smoothstep(-.01,.01,r.y)); gl_FragColor=vec4(c*.8,1.); }` })); m.frustumCulled = false; g.add(m); }
     // the pilot
-    const S = car.suit.b, mat = suitMat(true), body = this.bodyG = new T.Group(); body.quaternion.copy(TURN); g.add(body); const bit = geo => { const m = new T.Mesh(geo, mat); m.frustumCulled = false; body.add(m); return m; }, G = n => S[n].children[0].geometry;
-    this.arm = [['L', 1], ['R', -1]].map(([n, s]) => ({ s, up: bit(G('sh' + n)), fo: bit(G('el' + n)), ha: bit(FIST()), S: v3(s * .20, -.245, .02), p: v3(), q: new T.Quaternion(), init: 0 })); this.arm[0].ha.scale.z = -1; this.arm[1].ha.scale.set(-1, 1, -1); this.leg = [['L', 1], ['R', -1]].map(([n, s]) => ({ s, a: bit(G('hp' + n)), b: bit(G('kn' + n)) })); (this.hip = bit(G('hips'))).position.set(0, -.62, -.10); this.bits = body.children.slice(); const more = (n, y, z, rx) => { for (const c of S[n].children) if (c.isMesh) { const m = bit(c.geometry); m.position.set(0, y, z); m.rotation.x = rx; this.out.push(m); } }; this.out = []; more('chest', -.505, -.115, -.12); more('head', -.105, -.075, .02); for (const m of this.out) m.visible = false; this.sa = 0; this.near = 0;
+    const su = this.su = car.suit, body = this.bodyG = new T.Group(); body.quaternion.copy(TURN); g.add(body); const bit = n => { const m = n === 'fist' ? su.pair(FIST(), FIST(true)) : su.twin(n); body.add(m); return m; }, G = n => n; // each part is a pair: bare or armoured, whichever he has on
+    this.arm = [['L', 1], ['R', -1]].map(([n, s]) => ({ s, up: bit(G('sh' + n)), fo: bit(G('el' + n)), ha: bit('fist'), S: v3(s * .20, -.245, .02), p: v3(), q: new T.Quaternion(), init: 0 })); this.arm[0].ha.scale.z = -1; this.arm[1].ha.scale.set(-1, 1, -1); this.leg = [['L', 1], ['R', -1]].map(([n, s]) => ({ s, a: bit(G('hp' + n)), b: bit(G('kn' + n)) })); (this.hip = bit(G('hips'))).position.set(0, -.62, -.10); this.bits = body.children.slice(); const more = (n, y, z, rx) => { const m = bit(n); m.position.set(0, y, z); m.rotation.x = rx; this.out.push(m); }; this.out = []; more('chest', -.505, -.115, -.12); more('head', -.105, -.075, .02); for (const m of this.out) m.visible = false; this.sa = 0; this.near = 0;
   }
   // from the driver's eyes everything is drawn in front of the world; through the windows it is an ordinary object
-  mode(on) { const m = suitMat(on); for (const b of this.bodyG.children) b.material = m; for (const b of this.out) b.visible = !on; for (const l of this.leg) l.a.visible = l.b.visible = on; this.hip.visible = on; this.g.visible = true;
+  mode(on) { for (const b of this.bodyG.children) this.su.near(b, on); for (const b of this.out) b.visible = !on; for (const l of this.leg) l.a.visible = l.b.visible = on; this.hip.visible = on; this.g.visible = true;
   }
   limb(m, a, b, front) { D.copy(b).sub(a).normalize().negate(); E.set(0, front ? .8 : 0, front ? .6 : 1); const x = B.crossVectors(D, E).normalize(), z = E.crossVectors(x, D); m.position.copy(a); m.quaternion.setFromRotationMatrix(M.makeBasis(x, D, z)); }
   update(dt, inp) {

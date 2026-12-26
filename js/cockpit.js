@@ -3,7 +3,6 @@
 import * as T from 'three';
 import { U, part, merge, v3, clamp, lerp, damp, ss, CFG } from './util.js';
 import { HALF, N, CELL, TOWNS } from './gen.js';
-import { suitMat } from './suit.js';
 import { ARMS } from './weapons.js';
 
 export const EYE = v3(0, .84, 1.16), dip = fov => -Math.atan(.14 * Math.tan(fov * Math.PI / 360)); // seat position in the ship, and how far the view tips down so the nose sits on the reticle
@@ -62,7 +61,9 @@ function tub() {
 }
 export const FIST = (() => { // a gloved hand closed round an upright grip; thumb and fingers point forward
   const g = [], r = (k, q) => { q = part(q, '#000'); q.attributes.color.array.fill(k); g.push(q); }, cap = (a, l, x, y, z, rx = 0, ry = 0, rz = 0) => new T.CapsuleGeometry(a, l, 5, 12).applyMatrix4(new T.Matrix4().compose(v3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), v3(1, 1, 1)));
-  return () => { if (g.length) return merge(g); r(2, new T.SphereGeometry(1, 18, 12).scale(.026, .046, .046).translate(.034, 0, .016)); r(0, new T.SphereGeometry(1, 20, 14).scale(.026, .038, .036).translate(.043, .006, .026)); for (let i = 0; i < 4; i++) { const y = .030 - i * .0205, k = 1 - i * .05; r(2, cap(.0112 * k, .030, .034, y, -.030, 1.40, 0, .12)); r(2, cap(.0108 * k, .030, .008, y - .001, -.043, 0, 0, 1.5708)); r(2, cap(.0102 * k, .020, -.019, y - .001, -.026, 1.3, 0, 0)); r(1, new T.SphereGeometry(1, 12, 8).scale(.011, .0098, .013).translate(.043, y, -.026)); } r(2, cap(.0118, .030, -.004, .046, .004, 1.45, 0, -.6)); r(2, cap(.0108, .022, -.012, .050, -.026, 1.5, 0, 0)); r(4, new T.SphereGeometry(1, 12, 8).scale(.004, .010, .010).translate(.063, .004, .014)); return merge(g); };
+  const make = () => { if (g.length) return merge(g); r(2, new T.SphereGeometry(1, 18, 12).scale(.026, .046, .046).translate(.034, 0, .016)); r(0, new T.SphereGeometry(1, 20, 14).scale(.026, .038, .036).translate(.043, .006, .026)); for (let i = 0; i < 4; i++) { const y = .030 - i * .0205, k = 1 - i * .05; r(2, cap(.0112 * k, .030, .034, y, -.030, 1.40, 0, .12)); r(2, cap(.0108 * k, .030, .008, y - .001, -.043, 0, 0, 1.5708)); r(2, cap(.0102 * k, .020, -.019, y - .001, -.026, 1.3, 0, 0)); r(1, new T.SphereGeometry(1, 12, 8).scale(.011, .0098, .013).translate(.043, y, -.026)); } r(2, cap(.0118, .030, -.004, .046, .004, 1.45, 0, -.6)); r(2, cap(.0108, .022, -.012, .050, -.026, 1.5, 0, 0)); r(4, new T.SphereGeometry(1, 12, 8).scale(.004, .010, .010).translate(.063, .004, .014)); return merge(g); };
+  // `bare` is the same hand with no glove on
+  return bare => { const m = make(); if (bare) { const c = new T.Color('#c68a63'), a = m.attributes.color.array; for (let i = 0; i < a.length; i += 3) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; } } return m; };
 })();
 
 export class Cockpit {
@@ -124,8 +125,8 @@ export class Cockpit {
     // live text: systems page on the left, figures for the glass on the right
     { const c = this.cv = document.createElement('canvas'); c.width = 512; c.height = 256; this.x = c.getContext('2d'); const t = this.dy = new T.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.colorSpace = T.SRGBColorSpace; u.uDy.value = t; }
     // the pilot: the suit's own sleeves and legs
-    const S = this.suit.b, mat = suitMat(true), body = this.body = new T.Group(); body.quaternion.copy(TURN); g.add(body); const bit = geo => { const m = new T.Mesh(geo, mat); m.frustumCulled = false; body.add(m); return m; }, G = n => S[n].children[0].geometry;
-    this.arm = [['L', 1], ['R', -1]].map(([n, s]) => ({ s, up: bit(G('sh' + n)), fo: bit(G('el' + n)), ha: bit(FIST()), S: v3(s * .20, -.235, .03), w: v3() })); this.arm[0].ha.scale.z = -1; this.arm[1].ha.scale.set(-1, 1, -1);
+    const su = this.suit, body = this.body = new T.Group(); body.quaternion.copy(TURN); g.add(body); const bit = n => { const m = n === 'fist' ? su.pair(FIST(), FIST(true)) : su.twin(n); body.add(m); return m; }, G = n => n;
+    this.arm = [['L', 1], ['R', -1]].map(([n, s]) => ({ s, up: bit(G('sh' + n)), fo: bit(G('el' + n)), ha: bit('fist'), S: v3(s * .20, -.235, .03), w: v3() })); this.arm[0].ha.scale.z = -1; this.arm[1].ha.scale.set(-1, 1, -1);
     for (const [n, s] of [['L', 1], ['R', -1]]) { const h = v3(s * .095, -.665, -.10), k = v3(s * .155, -.62, .325), f = v3(s * .15, -.90, .635); this.limb(bit(G('hp' + n)), h, k, 1); this.limb(bit(G('kn' + n)), k, f, 1); const q = bit(G('ft' + n)); q.position.copy(f); q.rotation.set(-.5, 0, 0); } bit(G('hips')).position.set(0, -.62, -.10);
   }
   // lays a hanging part along a line, elbow or knee side facing `front`

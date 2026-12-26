@@ -55,7 +55,7 @@ export class Weapons {
   }
   muzzles(out) { if (this.craft?.on) return this.craft.guns(out); for (let i = 0; i < 2; i++) { if (this.kind === 1) out[i].set(0, -.34, 0).applyMatrix4(this.gat[i].h.matrixWorld); else out[i].copy(this.suit.jets[2 + i].p); } return out; }
   update(dt, inp) {
-    const P = this.player, D0 = this.destruct, fx = this.fx, can = !P.rag && !P.hero && !P.car, fire = inp.fire && can && !inp.off; this.mz ||= [v3(), v3()]; this.shown = Math.max(0, this.shown - dt); this.hold = fire ? .9 : Math.max(0, this.hold - dt); const on = this.hold > 0; P.aimOn = on; P.aimK = damp(P.aimK || 0, on && !this.craft?.on ? 1 : 0, on ? 16 : 7, dt); P.arm = this.kind;
+    const P = this.player, D0 = this.destruct, fx = this.fx, can = !P.rag && !P.hero && !P.car && (P.armour || !!P.ship), fire = inp.fire && can && !inp.off; this.mz ||= [v3(), v3()]; this.shown = Math.max(0, this.shown - dt); this.hold = fire ? .9 : Math.max(0, this.hold - dt); const on = this.hold > 0; P.aimOn = on; P.aimK = damp(P.aimK || 0, on && !this.craft?.on ? 1 : 0, on ? 16 : 7, dt); P.arm = this.kind;
     // the line through the reticle
     const cam = this.camera; this.org.copy(cam.position); this.dir.set(0, AIM, .5).unproject(cam).sub(this.org).normalize(); P.shot ||= v3(0, 0, 1); const ship = this.craft?.on;
     // bullets and the beam lean a little towards a target that is nearly under the reticle

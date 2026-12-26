@@ -20,8 +20,8 @@ const fine = x => Math.sign(x) * Math.abs(x) ** 1.3;
 const wrap = x => x - Math.round(x / 6.283185) * 6.283185;
 export class Player {
   constructor(world, solids, on) {
-    Object.assign(this, { world, solids, on }); this.pos = v3(60, 291 + R, 78); this.vel = v3(); this.acc = v3(); this.pv = v3(); this.q = new T.Quaternion(); this.w = v3(); this.nav = new T.Quaternion(); this.up = v3(0, 1, 0);
-    this.gn = v3(0, 1, 0); this.steerS = { x: 0, y: 0 }; this.jet = { boot: 0, palm: 0, back: 0 }; this.R = .95; this.ship = null; this.sj = { boot: 0, palm: 0, back: 0 }; this.sx = { x: 0, v: 0 }; this.sy = { x: 0, v: 0 }; this.sv = { x: 0, v: 0 }; this.gate = 1; this.thr = 0; this.cr = 0; this.spool = 0; this.stream = 0; this.boostK = 0; this.flare = 0; this.climb = 0; this.roll = 0; this.rollV = 0; this.rollGoal = 0; this.spin = 0; this.charge = 0; this.hold = 0; this.launch = 0; this.stagger = 0; this.hero = 0; this.squash = 0; this.slide = 0; this.sprint = 0; this.panic = 0; this.shake = 0; this.airT = 0; this.gs = 0; this.gacc = 0; this.agl = 0; this.aim = 0; this.aimDir = v3(0, 0, 1); this.sputter = 0; this.scrape = 0; this.bank = 0; this.G = 1; this.mach = false; this.grounded = false; this.flying = false; this.sea = false; this.wet = false; this.inertia = 0; this.heavy = 0; this.offT = 0; this.rtT = 0; this.rtMax = 0; this.tx = this.ty = 0; this.adj = v3(); this.gust = v3(); this.bump = v3(); this.anchor = v3(); this.held = false; this.bumpT = 2; this.punch = 0; this.smash = null; this.load = 0; this.skid = 0; this.rag = null; this.doll = new Ragdoll(); this.suit = null; this.rise = 0; this.lock = false; this.free = 0; this.el = 0;
+    Object.assign(this, { world, solids, on }); this.pos = v3(-60, world.height(-60, 12) + R, 12); this.vel = v3(); this.acc = v3(); this.pv = v3(); this.q = new T.Quaternion(); this.w = v3(); this.nav = new T.Quaternion(); this.up = v3(0, 1, 0);
+    this.gn = v3(0, 1, 0); this.steerS = { x: 0, y: 0 }; this.jet = { boot: 0, palm: 0, back: 0 }; this.R = .95; this.ship = null; this.sj = { boot: 0, palm: 0, back: 0 }; this.sx = { x: 0, v: 0 }; this.sy = { x: 0, v: 0 }; this.sv = { x: 0, v: 0 }; this.gate = 1; this.thr = 0; this.cr = 0; this.spool = 0; this.stream = 0; this.boostK = 0; this.flare = 0; this.climb = 0; this.roll = 0; this.rollV = 0; this.rollGoal = 0; this.spin = 0; this.charge = 0; this.hold = 0; this.launch = 0; this.stagger = 0; this.hero = 0; this.squash = 0; this.slide = 0; this.sprint = 0; this.panic = 0; this.shake = 0; this.airT = 0; this.gs = 0; this.gacc = 0; this.agl = 0; this.aim = 0; this.aimDir = v3(0, 0, 1); this.sputter = 0; this.scrape = 0; this.bank = 0; this.G = 1; this.mach = false; this.grounded = false; this.flying = false; this.sea = false; this.wet = false; this.inertia = 0; this.heavy = 0; this.offT = 0; this.rtT = 0; this.rtMax = 0; this.tx = this.ty = 0; this.adj = v3(); this.gust = v3(); this.bump = v3(); this.anchor = v3(); this.held = false; this.bumpT = 2; this.punch = 0; this.smash = null; this.load = 0; this.skid = 0; this.rag = null; this.doll = new Ragdoll(); this.suit = null; this.rise = 0; this.lock = false; this.free = 0; this.el = 0; this.crouch = 0; this.armour = false;
   }
   fwd(o) { return o.copy(Z).applyQuaternion(this.nav); }
   turnTo(dir, ang) { this.fwd(a); const k = clamp(a.dot(dir), -1, 1), t = Math.acos(k); if (t < 1e-4) return; b.crossVectors(a, dir); if (b.lengthSq() < 1e-8) b.copy(this.up).addScaledVector(a, -this.up.dot(a)); b.normalize(); this.nav.premultiply(q.setFromAxisAngle(b, Math.min(t, ang))); }
@@ -38,7 +38,7 @@ export class Player {
   }
   ragStep(dt, inp, g) {
     const D = this.rag, p = this.pos, up = this.up; D.step(dt, up, g, this.air, this.wet, this.world, this.solids); D.vel(this.vel); p.copy(D.p.P).addScaledVector(up, -.02); this.acc.set(0, 0, 0); this.agl = Math.max(0, this.space?.near ? this.space.near.floor(p, n) : p.y - this.world.height(p.x, p.z)); if (D.hitV > 5) this.on('thud', D.hitV);
-    for (const i in this.jet) this.jet[i] = damp(this.jet[i], 0, 14, dt); this.bank = this.flare = this.climb = 0; this.steerS.x = this.steerS.y = 0; const relight = D.t > .7 && (inp.toggle || inp.upTap || (!this.lock && inp.rt > .3)), up2 = D.rest > .45 && D.t > 1.1 || D.t > 6 && D.flat > 0;
+    for (const i in this.jet) this.jet[i] = damp(this.jet[i], 0, 14, dt); this.bank = this.flare = this.climb = 0; this.steerS.x = this.steerS.y = 0; const relight = this.armour && D.t > .7 && (inp.toggle || inp.upTap || (!this.lock && inp.rt > .3)), up2 = D.rest > .45 && D.t > 1.1 || D.t > 6 && D.flat > 0;
     if (relight || up2) { this.rag = null; const old = p.clone(), h = this.heading(e).clone(), f = b.copy(Z).applyQuaternion(this.q), ff = v3().copy(f).addScaledVector(up, -f.dot(up)); void h; if (ff.lengthSq() > .09) { ff.normalize(); d.crossVectors(up, ff).normalize(); m.makeBasis(d, up, ff); this.nav.setFromRotationMatrix(m); } this.steer(0, 0); this.solids.resolve(p, R, () => { }); const y = this.world.height(p.x, p.z); if (p.y > y - 60) p.y = Math.max(p.y, y + R); this.rise = clamp(old.sub(p).dot(up), -1, 0); this.pv.copy(p); this.w.set(0, 0, 0); this.airT = .5; this.squash = .5; if (relight) { this.vel.addScaledVector(up, 4); this.ignite(); this.sputter = .5; } else { this.vel.set(0, 0, 0); this.grounded = true; this.hero = .55; } this.on('up'); }
   }
   ignite(hard) { if (this.flying) return; this.flying = true; this.sputter = hard ? 0 : this.airT > .5 ? .42 : .12; this.airOff = this.airT; this.on('ignite', hard ? 1 : .5); this.grounded = false; }
@@ -47,8 +47,9 @@ export class Player {
   face(f) { const up = this.up; d.crossVectors(up, f).normalize(); b.crossVectors(d, up); m.makeBasis(d, up, b); this.nav.setFromRotationMatrix(m); this.q.copy(this.nav); }
   put(x, y, z) { this.rag = null; this.rise = 0; this.stagger = this.hero = 0; this.anchor.set(x, y, z); this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.pv.set(0, 0, 0); this.w.set(0, 0, 0); this.cr = this.thr = 0; this.sx.x = this.sx.v = this.sy.x = this.sy.v = this.sv.x = this.sv.v = 0; }
 
+  // without the armour he is a man on foot: no jets, no charged leaps
   step(dt, inp, cam) {
-    const p = this.pos, v = this.vel, w = this.world, up = this.up, R = this.R, ship = !!this.ship; const ax = ease(this.sx, fine(inp.lx), 15, dt), ay = ease(this.sy, fine(inp.ly), 15, dt), av = ease(this.sv, (inp.up ? 1 : 0) - (inp.down ? 1 : 0), 11, dt);
+    const p = this.pos, v = this.vel, w = this.world, up = this.up, R = this.R, ship = !!this.ship, su = this.suit, arm = this.armour = !su || su.suited, can = ship || arm, hum = !arm, busy = !!su?.busy; const ax = ease(this.sx, fine(inp.lx), 15, dt), ay = ease(this.sy, fine(inp.ly), 15, dt), av = ease(this.sv, (inp.up ? 1 : 0) - (inp.down ? 1 : 0), 11, dt);
     // --- surroundings: air, gravity, which way is down ---
     const md = d.set(p.x - MOON.x, p.y - MOON.y, p.z - MOON.z).length(), moon = ss(2600, 1700, md); a.copy(Y).lerp(d.normalize(), moon).normalize();
     if (!this.space?.near) up.lerp(a, 1 - Math.exp(-dt * 4)).normalize();
@@ -59,7 +60,7 @@ export class Player {
     const vu = v.dot(up), sp = v.length();
     // --- stick in camera space ---
     const cf = a.copy(Z).applyQuaternion(cam.q).negate(); c.copy(cf).addScaledVector(up, -cf.dot(up)); if (c.lengthSq() < .01) c.copy(Y).applyQuaternion(cam.q).addScaledVector(up, -c.dot(up)); c.normalize(); const right = b.crossVectors(c, up).normalize(); const sx = inp.lx, sy = inp.ly, sl = Math.min(1, Math.hypot(sx, sy)); const move = this.move = (this.move || v3()).copy(c).multiplyScalar(sy).addScaledVector(right, sx); if (move.length() > 1) move.normalize();
-    const power = POWER; let thr = inp.rt; if (inp.boost && !this.grounded) thr = Math.max(thr, 1); if (inp.boost && this.grounded && inp.rt < .1) thr = 0; 
+    const power = POWER; let thr = inp.rt; if (inp.boost && !this.grounded) thr = Math.max(thr, 1); if (inp.boost && this.grounded && inp.rt < .1) thr = 0; if (!can) thr = 0;
     // the ship cannot drive off the floor: it lifts straight up on its hover jets first, and only then does thrust push it forward
     const vt = ship && this.padStep(dt, thr); if (vt) thr = 0; this.vtol = damp(this.vtol || 0, vt ? 1 : 0, vt ? 10 : 5, dt); this.thr = damp(this.thr, thr, thr > this.thr ? 9 : 6, dt);
     for (const k of ['stagger', 'hero', 'squash', 'launch', 'aim', 'sputter']) this[k] = Math.max(0, this[k] - dt);
@@ -70,14 +71,15 @@ export class Player {
     if (this.rag) { this.ragStep(dt, inp, g); return; }
 
     // --- buttons ---
-    if (inp.toggle) { if (this.flying) this.cut(); else if (!this.grounded) this.ignite(); else { v.addScaledVector(up, 7); this.ignite(); } }
+    if (this.flying && !can) this.cut(); if (inp.toggle && can) { if (this.flying) this.cut(); else if (!this.grounded) this.ignite(); else { v.addScaledVector(up, 7); this.ignite(); } }
     if (this.grounded) {
-      if (inp.up) { this.hold += dt; this.charge = clamp((this.hold - .16) / .95); if (this.charge > 0) this.on('charging', this.charge); }
+      if (!can) { this.hold = this.charge = 0; if (inp.upTap && !busy && this.crouch < .6) { v.addScaledVector(up, 4.4 + Math.min(.9, this.gs * .11) - Math.min(0, vu)); this.grounded = false; this.airT = 0; this.on('jump'); } }
+      else if (inp.up) { this.hold += dt; this.charge = clamp((this.hold - .16) / .95); if (this.charge > 0) this.on('charging', this.charge); }
       else if (this.hold > 0) { if (this.charge <= 0) { if (ship) { v.addScaledVector(up, 9); this.ignite(true); } else { v.addScaledVector(up, 8.8 - Math.min(0, vu)); this.grounded = false; this.airT = 0; this.on('jump'); } } else this.blast(this.charge, move, sl); this.hold = this.charge = 0; }
       if (vt && inp.rt > .12 && !this.lock) { this.squash = Math.max(this.squash, .1); if ((this.rtT += dt) > .12) { v.addScaledVector(up, 3); this.on('blast', .22); this.ignite(true); this.rtT = 0; } }
       else if (thr > .12 && inp.rt > .12 && !this.lock) { this.rtT += dt; this.rtMax = Math.max(this.rtMax, inp.rt); this.squash = Math.max(this.squash, .1); if (this.rtT > .09) { const k = this.rtMax * Math.min(1.1, .45 + power * .55); if (sl > .3 && !ship) { this.heading(d); a.copy(move).addScaledVector(up, -move.dot(up)).normalize(); this.turnTo(a.clone(), 9); } this.heading(e); if (this.rtMax > .75) { v.addScaledVector(up, 12 + 24 * k * k).addScaledVector(e, 26 * k * k); this.aimEl = .72; this.aim = .6; this.launch = .35; this.on('blast', k * .55); } else { v.addScaledVector(up, 5 + 7 * k); this.aimEl = .4; this.aim = .5; } this.ignite(true); this.rtT = this.rtMax = 0; } } else this.rtT = this.rtMax = 0;
-    } else { this.hold = 0; this.charge = 0; if (inp.upTap && !this.flying && this.airT > .08) this.ignite(); if (!this.flying && inp.rt > .1 && !this.lock) this.ignite(); }
-    if (inp.rollL) { this.rollGoal -= Math.PI * 2; this.dodge(-1); } if (inp.rollR) { this.rollGoal += Math.PI * 2; this.dodge(1); }
+    } else if (can) { this.hold = 0; this.charge = 0; if (inp.upTap && !this.flying && this.airT > .08) this.ignite(); if (!this.flying && inp.rt > .1 && !this.lock) this.ignite(); } else this.hold = this.charge = 0;
+    if (!can) { } else if (inp.rollL) { this.rollGoal -= Math.PI * 2; this.dodge(-1); } if (can && inp.rollR) { this.rollGoal += Math.PI * 2; this.dodge(1); }
 
     // --- forces ---
     const A = e.set(0, 0, 0); this.gacc = 0; let lead = 0; const lift = this.flying ? this.spool : 0; A.addScaledVector(up, -g); let tx = 0, ty = 0, brk = 0;
@@ -100,17 +102,20 @@ export class Player {
       this.hv = (this.hv || v3()).copy(H); this.adj.lerp(H, 1 - Math.exp(-dt * 7));
     } else {
       this.spool = damp(this.spool, 0, 12, dt); this.cr = damp(this.cr, 0, 5, dt); this.boostK = damp(this.boostK, 0, 8, dt); this.offT += dt; this.steerS.x = damp(this.steerS.x, 0, 5, dt); this.steerS.y = damp(this.steerS.y, 0, 5, dt);
-      if (!this.grounded) { this.airT += dt; A.addScaledVector(v, -.0023 * sp * air); A.addScaledVector(move, 9 * Math.max(.2, air)); if (sl > .2 && this.airT < 1) { c.copy(move).addScaledVector(up, -move.dot(up)).normalize(); this.turnTo(c, dt * 6); } }
+      if (!this.grounded) { this.airT += dt; A.addScaledVector(v, -.0023 * sp * air); A.addScaledVector(move, (hum ? 2.2 : 9) * Math.max(.2, air)); if (sl > .2 && this.airT < 1) { c.copy(move).addScaledVector(up, -move.dot(up)).normalize(); this.turnTo(c, dt * 6); } }
     }
     this.panic = clamp((-vu - 20) / 70);
-    if (wet) { const dep = clamp(.6 - p.y, 0, 1.4); A.addScaledVector(v, -(this.flying ? .30 + sp * .0062 : 1.4 + sp * .012) * Math.min(1, dep)); if (!this.flying) { A.addScaledVector(up, g * dep * 1.25); A.addScaledVector(move, 16); } }
+    if (wet) { const dep = clamp((hum ? .36 + .34 * Math.min(1, sl) : .6) - p.y, 0, 1.4); A.addScaledVector(v, -(this.flying ? .30 + sp * .0062 : 1.4 + sp * .012) * Math.min(1, dep)); if (!this.flying) { A.addScaledVector(up, g * dep * 1.25); A.addScaledVector(move, hum ? 3.2 : 7); if (sl > .1 && !this.rag) { c.copy(move).addScaledVector(up, -move.dot(up)); if (c.lengthSq() > .01) this.turnTo(c.normalize(), dt * 3.5); } this.levelTo(dt * 6); } }
 
     // --- on foot ---
     if (this.grounded) {
-      this.airT = 0; const boost = inp.boost && sl > .2 ? 1 : 0; this.sprint = damp(this.sprint, boost, 6, dt); const top = ship ? 0 : (boost ? 30 : 11) * (this.charge > 0 ? .15 : 1) * (this.hero > .05 ? .1 : 1), vt = c.copy(move).multiplyScalar(top); vt.addScaledVector(this.gn, -vt.dot(this.gn));
-      const tv = d.copy(v).addScaledVector(this.gn, -v.dot(this.gn)), s0 = tv.length(), back = sl > .1 ? -tv.dot(move) / (s0 * sl + 1e-3) : 0, skid = s0 > 6.5 && (sl < .1 || back > .3), over = s0 > Math.max(top, 11) + 3 || skid; this.slide = damp(this.slide, over ? (skid ? .8 : 1) : 0, over ? 10 : 5.5, dt); const lim = over ? (skid ? 24 + 10 * Math.max(0, back) : 26) : sl > .1 ? lerp(24, 15, ss(3, top, s0)) + (boost ? 12 : 0) : 26; a.copy(vt).sub(tv); const l = a.length(); this.boostF = boost; this.gacc = sl > .1 ? Math.min(l * 6, lim) * Math.sign(a.dot(tv) || 1) : -Math.min(l * 8, lim) * .6; if (l > 0) A.addScaledVector(a, Math.min(6, lim / l)); if (over && s0 > 5) this.on('skid', s0);
-      this.gs = s0; if (ship) this.steer(ax * 1.3 * dt, 0); else if (sl > .1) { c.copy(move).addScaledVector(up, -move.dot(up)).normalize(); this.turnTo(c, dt * (over ? 1.8 : lerp(9.5, 3.6, ss(2, 24, s0)))); } if (this.aimOn && !ship && this.shot && sl < .1) { c.copy(this.shot).addScaledVector(up, -this.shot.dot(up)); if (c.lengthSq() > .02) this.turnTo(c.normalize(), dt * 7); } this.fwd(n); c.copy(n).addScaledVector(up, -n.dot(up)); if (c.lengthSq() > .001) this.turnTo(c.normalize(), dt * (ship ? 3 : 12)); this.levelTo(dt * 12);
-    } else { this.sprint = damp(this.sprint, 0, 6, dt); this.slide = damp(this.slide, 0, 6, dt); this.gs = 0; }
+      // a man walks, jogs and runs with the stick and sprints on L3; the armour is slower to get moving and slower to stop, but far faster flat out
+      this.airT = 0; const boost = inp.boost && sl > .2 && this.crouch < .3 ? 1 : 0; this.sprint = damp(this.sprint, boost, 6, dt); this.crouch = damp(this.crouch, inp.down && !ship && !busy && this.charge <= 0 ? 1 : 0, 9, dt);
+      const fast = hum ? 8.2 : 15, pace = boost ? fast : sl < .45 ? 1.7 * sl / .45 : lerp(1.7, hum ? 5.4 : 7.2, (sl - .45) / .55), top = ship || busy ? 0 : pace / Math.max(boost ? 1 : sl, .05) * lerp(1, .32, this.crouch) * (this.charge > 0 ? .15 : 1) * (this.hero > .05 ? .1 : 1) * (this.stagger > .05 ? .4 : 1), vt = c.copy(move).multiplyScalar(top); vt.addScaledVector(this.gn, -vt.dot(this.gn));
+      const tv = d.copy(v).addScaledVector(this.gn, -v.dot(this.gn)), s0 = tv.length(), back = sl > .1 ? -tv.dot(move) / (s0 * sl + 1e-3) : 0, skid = s0 > (hum ? 6.6 : 8.5) && (sl < .1 || back > .3), over = s0 > fast + 3 || skid; this.slide = damp(this.slide, over ? (skid ? .8 : 1) : 0, over ? 10 : 5.5, dt);
+      const lim = over ? (skid ? (hum ? 15 : 13) + 6 * Math.max(0, back) : 20) : sl > .1 ? (hum ? lerp(13, 5.5, ss(1, fast, s0)) : lerp(9.5, 5, ss(1, fast, s0))) + (boost ? 2.5 : 0) : hum ? 15 : 11; a.copy(vt).sub(tv); const l = a.length(); this.boostF = boost; this.gacc = sl > .1 ? Math.min(l * 6, lim) * Math.sign(a.dot(tv) || 1) : -Math.min(l * 8, lim) * .6; if (l > 0) A.addScaledVector(a, Math.min(hum ? 7 : 5, lim / l)); if (over && s0 > 5) this.on('skid', s0);
+      this.gs = s0; if (ship) this.steer(ax * 1.3 * dt, 0); else if (sl > .1 && !busy) { c.copy(move).addScaledVector(up, -move.dot(up)).normalize(); this.turnTo(c, dt * (over ? 1.8 : hum ? lerp(10, 5, ss(1, 8, s0)) : lerp(7.5, 3, ss(1, 15, s0)))); } if (this.aimOn && !ship && this.shot && sl < .1) { c.copy(this.shot).addScaledVector(up, -this.shot.dot(up)); if (c.lengthSq() > .02) this.turnTo(c.normalize(), dt * 7); } this.fwd(n); c.copy(n).addScaledVector(up, -n.dot(up)); if (c.lengthSq() > .001) this.turnTo(c.normalize(), dt * (ship ? 3 : 12)); this.levelTo(dt * 12);
+    } else { this.sprint = damp(this.sprint, 0, 6, dt); this.slide = damp(this.slide, 0, 6, dt); this.crouch = damp(this.crouch, 0, 9, dt); this.gs = 0; }
 
     // --- barrel roll: a sprung angle with its own momentum ---
     if (!this.flying && this.offT > .4) this.rollGoal = Math.round(this.roll / 6.2832) * 6.2832; if (inp.holdL) this.rollGoal = Math.min(this.rollGoal, this.roll - 2.4); if (inp.holdR) this.rollGoal = Math.max(this.rollGoal, this.roll + 2.4); if (!inp.holdL && !inp.holdR && Math.abs(this.rollGoal - this.roll) < 2.6) this.rollGoal = Math.round(this.rollGoal / 6.2832) * 6.2832;
@@ -142,8 +147,8 @@ export class Player {
   }
   blast(k, move, sl) { const pw = 1.14 * (this.ship ? 1.6 : 1); a.copy(this.up); if (!this.ship && sl > .2) a.addScaledVector(move, .55).normalize(); this.vel.addScaledVector(a, (34 + 135 * k * k) * pw); this.flying = false; this.ignite(true); this.launch = .35 + .45 * k; this.spool = 1; this.on('blast', .35 + .65 * k); this.grounded = false; }
   impact(vn, nn, f, was) {
-    const v = this.vel, s0 = v.length(); let hard = f > .62 ? this.flying && this.cr >= .3 && vn > Math.max(15, s0 * .13) || !this.flying && !was && this.offT > .8 && s0 > 45 && vn < s0 * .8 : vn > 13; if (this.ship) hard = vn > (f > .62 ? Math.max(38, s0 * .2) : 34); if (hard) { a.copy(v).addScaledVector(nn, vn); this.crash(v3().copy(nn), vn, a.clone()); return; }
-    if (f > .62) { v.addScaledVector(nn, vn); if (was || this.stagger > .2) return; const h = Math.min(1, vn / 60); if (vn > 15 && this.cr < .3 && !this.ship) { this.hero = .5 + .55 * h; this.on('slam', h); const t = v.length(); if (t > 24) v.multiplyScalar(.75); } else if (vn > 3) { this.squash = .14 + vn * .022; this.on('land', vn); } if (this.cr >= .3 && vn > 20) { v.multiplyScalar(1 - .6 * h).addScaledVector(nn, Math.min(11, vn * .2)); this.cr *= 1 - .7 * h; this.stagger = .35 + .35 * h; this.w.addScaledVector(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5), 8); this.on('hit', h); } }
+    const v = this.vel, s0 = v.length(); const hum = !this.armour && !this.ship; let hard = hum ? vn > (f > .62 ? 14.5 : 9) : f > .62 ? this.flying && this.cr >= .3 && vn > Math.max(15, s0 * .13) || !this.flying && !was && this.offT > .8 && s0 > 45 && vn < s0 * .8 : vn > 13; if (this.ship) hard = vn > (f > .62 ? Math.max(38, s0 * .2) : 34); if (hard) { a.copy(v).addScaledVector(nn, vn); this.crash(v3().copy(nn), vn, a.clone()); return; }
+    if (f > .62) { v.addScaledVector(nn, vn); if (was || this.stagger > .2) return; const h = Math.min(1, vn / 60); if (vn > 15 && this.cr < .3 && !this.ship) { this.hero = .5 + .55 * h; this.on('slam', h); const t = v.length(); if (t > 24) v.multiplyScalar(.75); } else if (vn > 3) { this.squash = .14 + vn * .022; if (hum && vn > 8.5) { this.stagger = .25 + (vn - 8.5) * .05; this.squash += .15; v.multiplyScalar(.45); } this.on('land', vn); } if (this.cr >= .3 && vn > 20) { v.multiplyScalar(1 - .6 * h).addScaledVector(nn, Math.min(11, vn * .2)); this.cr *= 1 - .7 * h; this.stagger = .35 + .35 * h; this.w.addScaledVector(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5), 8); this.on('hit', h); } }
     else { v.addScaledVector(nn, vn); if (vn > 5) { this.fwd(a); const k = a.dot(nn); if (k < 0 && this.cr > .2) { a.addScaledVector(nn, -k).normalize(); this.turnTo(a.clone(), .25); } this.on('land', vn * .6); } }
   }
   // the ship keeps its nose on the flight line, rolls into turns, squats to brake and settles level in the hover
@@ -163,7 +168,7 @@ export class Player {
     } else {
       this.stream = damp(this.stream, 0, 7, dt); this.flare = damp(this.flare, 0, 7, dt); this.climb = damp(this.climb, 0, 5, dt); this.bank = damp(this.bank, 0, 6, dt); L.copy(up);
       if (this.grounded) { const s = this.gs; L.addScaledVector(f, clamp(s * .011 + this.gacc * .010, -.24, .45) - this.slide * .42); const tq = clamp(d.crossVectors(f, a.copy(this.move || f)).dot(up) * s * .035, -.32, .32); L.addScaledVector(a.crossVectors(up, f), tq); L.normalize(); k = 95; cd = 15; }
-      else if (this.airT < .7) k = 40;
+      else if (this.airT < .7 || this.wet) { k = 40; cd = this.wet ? 9 : cd; } // in the water he stays head up
       else { // no jets: keep tumbling, stick rotates the body, air slowly turns the belly to the wind
         a.copy(X).applyQuaternion(this.q); b.copy(Z).applyQuaternion(this.q); this.w.addScaledVector(a, inp.ly * 9 * dt).addScaledVector(b, inp.lx * 9 * dt); const belly = b.clone(), t = ss(14, 50, sp) * this.air; d.crossVectors(belly, a.copy(v).normalize()); this.w.addScaledVector(d, 9 * t * dt); this.w.multiplyScalar(Math.exp(-dt * (.35 + 1.5 * t))); k = 0; }
     }
@@ -175,7 +180,7 @@ export class Player {
     if (this.w.length() > 26) this.w.setLength(26); const wl = this.w.length(); if (wl > 1e-5) this.q.premultiply(q.setFromAxisAngle(a.copy(this.w).divideScalar(wl), wl * dt)).normalize();
     // jets: how hard each pair is working
     const j = this.jet, s = this.spool, cr = this.stream, t = this.thr, pw = 1, wk = clamp(lead / 45), vt = clamp(v.dot(up) / 40, -.3, .4), T = (.45 + .55 * t) * pw;
-    const jt = this.flying ? { boot: s * lerp(.42 + .4 * wk + .4 * vt + this.launch, T, cr), palm: s * lerp(.34 + .55 * Math.max(this.flare, wk * .7) + .2 * vt + this.launch * .7, .3 + .4 * t * pw + this.boostK * .2, cr), back: s * lerp(.12 + .2 * wk + this.launch, .85 * T, cr) } : { boot: this.sprint * .75 + this.charge * .65, palm: this.sprint * .4 + this.charge * .5, back: this.sprint * .5 + this.charge * .35 };
+    const jt = this.flying ? { boot: s * lerp(.42 + .4 * wk + .4 * vt + this.launch, T, cr), palm: s * lerp(.34 + .55 * Math.max(this.flare, wk * .7) + .2 * vt + this.launch * .7, .3 + .4 * t * pw + this.boostK * .2, cr), back: s * lerp(.12 + .2 * wk + this.launch, .85 * T, cr) } : { boot: this.sprint * .42 + this.charge * .65, palm: this.charge * .5, back: this.sprint * .36 + this.charge * .35 };
     for (const i in j) j[i] = damp(j[i], clamp(jt[i], 0, 1.1), 16, dt);
   }
 }

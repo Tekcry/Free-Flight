@@ -18,22 +18,27 @@ There is no build step. `index.html` is at the root, so Pages can serve the `mai
 
 | Controller | Keyboard | Action |
 |---|---|---|
-| Left stick | W A S D | Run. Flying: turn, climb and dive. Hovering: turn, move forward and back. In the ship: turns it only |
+| Left stick | W A S D | Walk, jog and run. Flying: turn, climb and dive. Hovering: turn, move forward and back. In the ship: turns it only |
 | Right stick | Mouse | Look and aim |
-| RT | Shift | Thrust. From the ground the ship lifts straight up first, then flies forward |
+| D-pad left | G | Call the suit. It flies to you in pieces and closes around you. Press again on the ground to take it off |
+| RT | Shift | Thrust, in the suit. From the ground the ship lifts straight up first, then flies forward |
 | LT | X | Air brake |
 | RB | E or click | Fire |
 | X | R | Change weapon |
 | D-pad up | J | Call the ship, climb in, climb out |
 | D-pad down | K | Call the car, climb in, climb out |
-| A | Space | Jump or rise. Hold on the ground to charge a launch |
-| B | C | Drop. Hold to land |
-| L3 | B | Boost, or sprint on foot |
+| A | Space | Jump. In the suit: rise, or hold on the ground to charge a launch |
+| B | C | Crouch. Flying: drop, hold to land |
+| L3 | B | Sprint on foot. Boost when flying |
 | Y | F | Jets off and on |
 | LB | Q | Barrel roll |
 | R3 | Z / V | Shoulder, close, normal or far camera. In the ship and car: close, cockpit or driver's seat, normal or far. Hold to look ahead |
-| D-pad left / right | G / T | Suit colours / time of day |
+| D-pad right | T | Time of day |
 | View / Menu | H / P | Hide display / pause |
+
+### On foot and in the suit
+
+You start as a man in ordinary clothes. He walks, jogs, runs, sprints, jumps, crouches and swims, and he can drive the car and fly the ship, but he cannot fly, fire or survive a long fall. Call the suit and 30 armour plates fly in and lock on from the boots up, then it powers on. In the suit he is heavier on his feet, sprints at about 54 km/h, jumps about 2.5 m and has the jets and weapons. Call it while falling and it catches you in mid-air. The suit colour is in the pause menu.
 
 ### In the car
 
@@ -60,7 +65,8 @@ Fly there, or use Travel in the pause menu.
 ## Code
 
 - `js/main.js` - start-up, game loop, menus and display
-- `js/player.js` - flight, running and cameras
+- `js/player.js` - flight, movement on foot and cameras
+- `js/suit.js` - the man, his armour, the suit-up and all body animation
 - `js/craft.js`, `js/cockpit.js` - the starfighter and its cockpit
 - `js/carsim.js` - the car's physics and its driver
 - `js/car.js`, `js/carbody.js`, `js/cabin.js`, `js/v8.js` - the car in the world, its body, its inside and its engine sound

@@ -44,7 +44,9 @@ There is no build step. `index.html` is at the root, so Pages can serve the `mai
 | A | Space | Handbrake. Hold it in a turn to drift |
 | B | C | Horn |
 
-The gearbox is manual and the driver shifts for you.
+The gearbox is manual and the driver shifts for you. To change gear yourself, pause and set "Car gear changes" to You: RB (E) up, LB (Q) down. "Car driving aids" adds anti-lock brakes and traction control; it is off by default. Stopped, let go of LT and pull it again to reverse. Both triggers together while stopped locks the front brakes for a burnout.
+
+The car is a simulation, stepped 600 times a second: 1735 kg on four sprung wheels with dampers and anti-roll bars, tyres with a slip curve that heat up, a V8 with a flywheel, clutch, five gears and a limited-slip live axle, brakes that glow and fade, and grip that depends on the ground. It dents, breaks lamps and glass, loses power and can be wrecked. Call another with D-pad down.
 
 ## Planets
 
@@ -60,7 +62,8 @@ Fly there, or use Travel in the pause menu.
 - `js/main.js` - start-up, game loop, menus and display
 - `js/player.js` - flight, running and cameras
 - `js/craft.js`, `js/cockpit.js` - the starfighter and its cockpit
-- `js/car.js`, `js/carbody.js`, `js/cabin.js`, `js/v8.js` - the muscle car, its inside and its engine sound
+- `js/carsim.js` - the car's physics and its driver
+- `js/car.js`, `js/carbody.js`, `js/cabin.js`, `js/v8.js` - the car in the world, its body, its inside and its engine sound
 - `js/planets.js`, `js/orb.js`, `js/wild.js`, `js/wilds.js`, `js/worlds.js` - the four planets and what lives there
 - `js/synth.js`, `js/audio.js` - every engine, blast and impact sound, generated in the background at start-up, and the mixer
 - `js/weapons.js`, `js/destruct.js` - weapons and damage

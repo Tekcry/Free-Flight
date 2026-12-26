@@ -27,6 +27,7 @@ export const U = {
   uFogC: { value: new T.Color() }, uFogD: { value: 1 / 9000 }, uFogMax: { value: 1 }, uGlow: { value: new T.Color() },
   uSunDir: { value: v3(0, 1, 0) }, uSunC: { value: new T.Color() }, uZen: { value: new T.Color() }, uAmb: { value: new T.Color() },
   uNoise: { value: null }, uPlayer: { value: v3() }, uBig: { value: 1 }, uJet: { value: new T.Color(0, 0, 0) }, uCloud: { value: 1 }, uMirror: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uWaterY: { value: 0 }, uLamp: { value: new T.Vector4(0, 0, 1, 0) }, uBl: { value: new T.Vector4(0, -1e5, 0, 0) },
+  uSunP: { value: v3(0, 1, 0) }, uMoonK: { value: 0 }, uTw: { value: 0 }, uWind: { value: new T.Vector4(.5, 0, .5, 0) }, uWindO: { value: new T.Vector2() },
   uWake: { value: [...Array(8)].map(() => new T.Vector4(0, -1e5, 0, 0)) }, uWakeD: { value: [...Array(8)].map(() => new T.Vector4(0, 0, 0, 10)) },
 };
 // Air pushed about by the pilot: a trail of gusts that every plant leans to.
@@ -70,16 +71,16 @@ const LIT = /* glsl */`
   { float wy=vWP.y;
     if(wy<0.){ float c1=texture2D(uNoise,vWP.xz/41.+uTime*.011).r, c2=texture2D(uNoise,vWP.xz/33.-uTime*.013+wy*.01).r; float ca=smoothstep(.055,.0,abs(c1-c2))*exp(wy/70.);
       reflectedLight.directDiffuse*=mix(vec3(.42,.84,1.),vec3(1.),exp(wy/60.))*(.40+.60*exp(wy/420.))*(1.+1.7*ca); reflectedLight.indirectDiffuse*=mix(vec3(.46,.86,1.08),vec3(1.),exp(wy/70.))*(1.15-.15*exp(wy/520.)); }
-    else if(uCloud>.01&&wy<900.){ vec2 cp=vWP.xz+uTime*5.; float cs=${CFG.lite ? 'texture2D(uNoise,cp/5200.).r' : 'texture2D(uNoise,cp/6100.).r*.68+texture2D(uNoise,cp/1500.).r*.32'}; reflectedLight.directDiffuse*=1.-.5*uCloud*smoothstep(.53,.60,cs)*smoothstep(900.,500.,wy); }
+    else if(uCloud>.01&&wy<900.){ vec2 cp=vWP.xz-uWindO; float cs=${CFG.lite ? 'texture2D(uNoise,cp/5200.).r' : 'texture2D(uNoise,cp/6100.).r*.68+texture2D(uNoise,cp/1500.).r*.32'}; reflectedLight.directDiffuse*=1.-.5*uCloud*smoothstep(.53,.60,cs)*smoothstep(900.,500.,wy); }
     vec3 jl=uPlayer-vWP; float jd=dot(jl,jl); if(jd<9000.){ vec3 jw=jl/sqrt(jd+.01), jn=mat3(viewMatrix)*jw; float nd=.25+.75*max(dot(normal,jn),0.), fo=smoothstep(9000.,2000.,jd); reflectedLight.directDiffuse+=diffuseColor.rgb*nd*fo*(uJet*26./(18.+jd)+vec3(.80,.95,1.)*uLamp.w*(.16+1.1*smoothstep(.72,.95,-dot(uLamp.xyz,jw)))*260./(300.+jd)); }
     if(uBl.w>.01){ vec3 bl=uBl.xyz-vWP; float bd=dot(bl,bl); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(2.6,1.25,.42)*uBl.w*(.3+.7*max(dot(normal,mat3(viewMatrix)*(bl/sqrt(bd+.01))),0.))*900./(900.+bd); }
   }`;
 // Toon material that bends with the planet and hazes with the sky. `mod(shader)` may add more.
-export function toon(opts = {}, mod, { bend = true, space = false } = {}) {
-  const m = new T.MeshToonMaterial({ gradientMap: RAMP, fog: false, ...opts }), id = 'k' + key++;
+export function toon(opts = {}, mod, { bend = true, space = false, share = null } = {}) {
+  const m = new T.MeshToonMaterial({ gradientMap: RAMP, fog: false, ...opts }), id = share || 'k' + key++; // share: materials whose shaders are the same text may name one program between them
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = 'varying vec3 vWP;\nuniform float uTime;\n' + s.vertexShader
+    s.vertexShader = 'varying vec3 vWP;\nuniform float uTime;uniform vec4 uWind;\n' + s.vertexShader
       .replace('#include <common>', '#include <common>\n' + BEND + GUST)
       .replace('#include <project_vertex>', `vec4 mvPosition=vec4(transformed,1.);
         #ifdef USE_INSTANCING
@@ -87,7 +88,7 @@ export function toon(opts = {}, mod, { bend = true, space = false } = {}) {
         #endif
         vec4 wp_=modelMatrix*mvPosition; vWP=wp_.xyz;
         ${bend ? 'vec3 w0_=(modelMatrix*mvPosition).xyz; mvPosition=modelViewMatrix*mvPosition; mvPosition.xyz+=mat3(viewMatrix)*((wp_.xyz-w0_)+bendD(wp_.xyz));' : 'mvPosition=modelViewMatrix*mvPosition;'} gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader = 'varying vec3 vWP;\nuniform float uTime,uNight,uSpace,uCloud,uMirror,uEnvK;uniform sampler2D uNoise;uniform samplerCube uEnv;uniform vec3 uZen,uSunC,uAmb,uJet,uPlayer;uniform vec4 uLamp,uBl;\n' + s.fragmentShader
+    s.fragmentShader = 'varying vec3 vWP;\nuniform float uTime,uNight,uSpace,uCloud,uMirror,uEnvK,uMoonK;uniform vec2 uWindO;uniform vec3 uSunP;uniform sampler2D uNoise;uniform samplerCube uEnv;uniform vec3 uZen,uSunC,uAmb,uJet,uPlayer;uniform vec4 uLamp,uBl;\n' + s.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FOG)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (space ? '' : LIT))
       .replace('#include <fog_fragment>', space

@@ -9,7 +9,7 @@ import { MOON, STATION } from './sky.js';
 
 export const R = .95;
 const X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
-const a = v3(), b = v3(), c = v3(), d = v3(), e = v3(), n = v3(), q = new T.Quaternion(), q2 = new T.Quaternion(), m = new T.Matrix4(), MV = v3();
+const a = v3(), b = v3(), c = v3(), d = v3(), e = v3(), n = v3(), q = new T.Quaternion(), q2 = new T.Quaternion(), m = new T.Matrix4();
 export const ZOOM = [1.42, 3.3, 5.2, 9], SHOULDER = .62; // the first is close in behind the right shoulder
 const POWER = 1.35; // the jets always run at full rating; the trigger alone meters them
 
@@ -59,14 +59,14 @@ export class Player {
     const floor = w.height(p.x, p.z); this.sea = floor < -.4 && !gl; const wet = this.sea && p.y < .2; if (wet !== this.wet) { this.wet = wet; this.on('splash', Math.abs(v.y)); }
     const vu = v.dot(up), sp = v.length();
     // --- stick in camera space ---
-    const cf = a.copy(Z).applyQuaternion(cam.q).negate(); c.copy(cf).addScaledVector(up, -cf.dot(up)); if (c.lengthSq() < .01) c.copy(Y).applyQuaternion(cam.q).addScaledVector(up, -c.dot(up)); c.normalize(); const right = b.crossVectors(c, up).normalize(); const sx = inp.lx, sy = inp.ly, sl = Math.min(1, Math.hypot(sx, sy)); const move = this.move = (this.move || v3()).copy(c).multiplyScalar(sy).addScaledVector(right, sx); if (move.length() > 1) move.normalize(); MV.copy(move);
+    const cf = a.copy(Z).applyQuaternion(cam.q).negate(); c.copy(cf).addScaledVector(up, -cf.dot(up)); if (c.lengthSq() < .01) c.copy(Y).applyQuaternion(cam.q).addScaledVector(up, -c.dot(up)); c.normalize(); const right = b.crossVectors(c, up).normalize(); const sx = inp.lx, sy = inp.ly, sl = Math.min(1, Math.hypot(sx, sy)); const move = this.move = (this.move || v3()).copy(c).multiplyScalar(sy).addScaledVector(right, sx); if (move.length() > 1) move.normalize();
     const power = POWER; let thr = inp.rt; if (inp.boost && !this.grounded) thr = Math.max(thr, 1); if (inp.boost && this.grounded && inp.rt < .1) thr = 0; if (!can) thr = 0;
     // the ship cannot drive off the floor: it lifts straight up on its hover jets first, and only then does thrust push it forward
     const vt = ship && this.padStep(dt, thr); if (vt) thr = 0; this.vtol = damp(this.vtol || 0, vt ? 1 : 0, vt ? 10 : 5, dt); this.thr = damp(this.thr, thr, thr > this.thr ? 9 : 6, dt);
     for (const k of ['stagger', 'hero', 'squash', 'launch', 'aim', 'sputter']) this[k] = Math.max(0, this[k] - dt);
 
     // in the air the stick is read against the pilot's own heading: the camera has no say
-    if (!this.grounded) { this.heading(move); d.crossVectors(move, up); if (this.flying && ship) move.multiplyScalar(0); else if (this.flying) { move.copy(MV); } else { move.multiplyScalar(sy).addScaledVector(d, sx); if (move.length() > 1) move.normalize(); } }
+    if (!this.grounded) { this.heading(move); d.crossVectors(move, up); if (this.flying) move.multiplyScalar(ship ? 0 : ay); else { move.multiplyScalar(sy).addScaledVector(d, sx); if (move.length() > 1) move.normalize(); } }
     if (this.lock && inp.rt < .1) this.lock = false; if (this.lock) { this.thr = thr = 0; } this.rise = damp(this.rise, 0, 5, dt);
     if (this.rag) { this.ragStep(dt, inp, g); return; }
 
@@ -91,14 +91,7 @@ export class Player {
       const f = this.fwd(n); const bo = inp.boost && !vt && thr > .1 && inp.lt < .5 ? 1 : 0; if (bo && this.boostK < .1 && !this.b0) this.on('boost'); this.b0 = bo; this.boostK = damp(this.boostK, bo, bo ? 9 : 4, dt);
       // left stick only: sideways turns the heading, up and down sets the climb. Hovering, up and down flies forward and back instead.
       tx = this.tx = ax; ty = this.ty = ay * (inp.invert ? -1 : 1) * this.gate * this.gate; this.free = Math.abs(sy) > .05 ? 0 : this.free + dt;
-      { const fast = lerp(1, .5, ss(120, 850, sp)); let el = this.climbNow(), yaw;
-        if (ship) { yaw = tx * lerp(1.7, 1.25 * fast, cr * cr * (3 - 2 * cr)) * dt; if (this.aim > 0) el += (this.aimEl - el) * (1 - Math.exp(-dt * 7)); else { el += ty * 1.2 * fast * dt; if (Math.abs(el) < .32) el *= Math.exp(-dt * 1.5 * cr * ss(.3, 1.4, this.free) * ss(.32, .22, Math.abs(el))); } if (vt) el *= Math.exp(-dt * 5); if (cr < .15) el *= Math.exp(-dt * .6 * ss(1.2, 2.4, this.free)); this.lsx = this.lsy = 0; }
-        else { // the suit flies where the view points. It has mass, so it swings round after the view at a limited rate and settles without hunting.
-          const crs = cr * cr * (3 - 2 * cr), top = lerp(2.7, 1.9 * fast, crs); a.copy(Z).applyQuaternion(cam.q).negate(); const ce = Math.asin(clamp(a.dot(up), -1, 1)); a.addScaledVector(up, -a.dot(up)); let ang = 0; if (a.lengthSq() > 1e-4) { a.normalize(); const h = this.heading(d); ang = Math.atan2(b.crossVectors(h, a).dot(up), h.dot(a)); }
-          this.yr = damp(this.yr || 0, clamp(ang * 5.5, -top, top), 11, dt); yaw = -this.yr * dt; const want = this.aim > 0 ? this.aimEl : ce * ss(.06, .3, cr), et = lerp(2.2, 1.7 * fast, crs); this.er = damp(this.er || 0, clamp((want - el) * (this.aim > 0 ? 7 : 5), -et, et), 11, dt); el += this.er * dt;
-          // the left stick steers too, by turning the view: sideways always, up and down once under way
-          this.lsx = ax * lerp(.55, 1, crs) * (sl > .1 && cr < .1 ? 0 : 1); this.lsy = ty * crs; tx = clamp(this.yr / top, -1, 1); ty = clamp(this.er / et, -1, 1); }
-        this.steer(yaw, el); this.fwd(f); }
+      { const fast = lerp(1, .5, ss(120, 850, sp)), yaw = tx * lerp(ship ? 1.7 : 2.4, (ship ? 1.25 : 1.55) * fast, cr * cr * (3 - 2 * cr)) * dt; let el = this.climbNow(); if (this.aim > 0) el += (this.aimEl - el) * (1 - Math.exp(-dt * 7)); else { el += ty * (ship ? 1.2 : 1.45 * cr) * fast * dt; if (Math.abs(el) < .32) el *= Math.exp(-dt * 1.5 * cr * ss(.3, 1.4, this.free) * ss(.32, .22, Math.abs(el))); } if (ship) { if (vt) el *= Math.exp(-dt * 5); if (cr < .15) el *= Math.exp(-dt * .6 * ss(1.2, 2.4, this.free)); } else if (cr < .15 && this.aim <= 0) el *= Math.exp(-dt * 3.2 * (1 - cr / .15)); this.steer(yaw, el); this.fwd(f); }
       this.steerS.x = damp(this.steerS.x, lerp(tx * .45, tx, cr), 14, dt); this.steerS.y = damp(this.steerS.y, ty * ss(.1, .5, cr), 14, dt);
       // hover: thrust cancels weight and chases a wanted velocity, limited like a real push
       const H = c.set(0, 0, 0), vert = vt ? .32 * Math.max(.6, inp.rt) : Math.abs(av) < .01 ? 0 : av; brk = inp.lt; this.fwd(f);
@@ -218,11 +211,10 @@ export class Cam {
     this.fov = damp(this.fov, 70 + 8 * ss(15, 95, sp) + 4 * p.boostK, 4, dt); cam.fov = this.fov; cam.near = .12; cam.updateProjectionMatrix(); cam.position.copy(SEAT).add(this.lean).applyMatrix4(car.body.matrixWorld); cam.quaternion.copy(car.q).multiply(q.setFromAxisAngle(Y, Math.PI - this.hy - this.ld)).multiply(q.setFromAxisAngle(X, -.075 + this.hp - this.lean.z * .55 + noise(t, 1) * s)).multiply(q.setFromAxisAngle(Z, this.lean.x * .8 + noise(t, 9) * s)); this.q.copy(cam.quaternion); cam.updateMatrixWorld(true); p.heading(this.fh); this.oy = 0; this.ce = 0; this.op = -.1; this.air = 1; this.dist = 4.5; this.r = 4.5; this.off.set(0, 0, 0);
   }
   update(dt, p, inp, world, solids) {
-    if (p.car && this.inside) return this.drive(dt, p, inp); if (p.ship && this.inside) return this.seat(dt, p, inp); this.was = 0; const Q = this.q, cam = this.c, up = p.up, F = this.fh, look = Math.hypot(inp.rx, inp.ry), car = p.car, fly = p.flying && !!p.ship || !!car, suitFly = p.flying && !p.ship && !car;
+    if (p.car && this.inside) return this.drive(dt, p, inp); if (p.ship && this.inside) return this.seat(dt, p, inp); this.was = 0; const Q = this.q, cam = this.c, up = p.up, F = this.fh, look = Math.hypot(inp.rx, inp.ry), car = p.car, fly = p.flying || !!car;
     F.addScaledVector(up, -F.dot(up)); if (F.lengthSq() < 1e-4) F.set(0, 0, 1).addScaledVector(up, -up.z); F.normalize(); const nh = p.heading(U3); if (car) { const s = car.v.length(); if (s > 5 && car.v.dot(nh) > 0) { a.copy(car.v).divideScalar(s).addScaledVector(up, -a.dot(up)); nh.lerp(a, .5 * ss(5, 14, s)).normalize(); } } const ang = Math.atan2(c.crossVectors(F, nh).dot(up), F.dot(nh));
-    // on foot and in the suit the view is yours alone, and the suit flies where it points. The ship and the car carry the view with them, with your look-around added on top.
-    if (!fly) { F.applyAxisAngle(up, -this.oy); this.oy = 0; this.op = clamp(this.op + this.ce, -1.45, 1.45); this.ce = 0; this.air = 0; if (inp.recenter) this.rec = .6; if (this.rec > 0) { F.applyAxisAngle(up, ang * (1 - Math.exp(-dt * 9))); this.op = damp(this.op, suitFly ? 0 : -.12, 9, dt); }
-      if (suitFly) { F.applyAxisAngle(up, -(p.lsx || 0) * 1.75 * dt); this.op = clamp(this.op + (p.lsy || 0) * 1.35 * dt, -1.45, 1.45); if (!this.wf) this.lift = p.grounded || p.aim > 0 ? .8 : 0; if (this.lift > 0) { this.lift -= dt; if (look > .02) this.lift = 0; else if (this.op < .16) this.op = damp(this.op, .16, 5, dt); } } this.wf = suitFly; }
+    // on foot the view is yours alone. In the air it rides on the pilot's heading, with your look-around added on top.
+    if (!fly) { F.applyAxisAngle(up, -this.oy); this.oy = 0; this.op = clamp(this.op + this.ce, -1.45, 1.45); this.ce = 0; this.air = 0; if (inp.recenter) this.rec = .6; if (this.rec > 0) { F.applyAxisAngle(up, ang * (1 - Math.exp(-dt * 9))); this.op = damp(this.op, -.12, 9, dt); } }
     else { if (!this.air) { this.air = 1; this.oy = wrap(this.oy + ang); F.copy(nh); } else F.applyAxisAngle(up, ang * (1 - Math.exp(-dt * (car ? 4.6 : lerp(5.5, 8, p.cr))))); this.ce = damp(this.ce, clamp(p.el, -1.25, 1.25) * .92, 6.5, dt); if (inp.recenter) this.rec = .6;
       const busy = p.thr > .05 || Math.hypot(inp.lx, inp.ly) > .1 || car && car.v.length() > 5, k = this.rec > 0 ? 9 : this.idle > .45 && busy ? 3.4 * ss(.45, 1.1, this.idle) : 0; if (k) { const e0 = Math.exp(-dt * k); this.oy *= e0; this.op = lerp(-.15, this.op, e0); } }
     this.rec = Math.max(0, this.rec - dt); if (look > .02) { this.idle = 0; this.rec = 0; } else if (p.aimOn) this.idle = 0; else this.idle += dt; this.lx = damp(this.lx || 0, inp.rx, inp.kbm ? 60 : 20, dt); this.ly = damp(this.ly || 0, inp.ry, inp.kbm ? 60 : 20, dt); this.oy = wrap(this.oy + this.lx * dt); this.op = clamp(this.op + this.ly * dt, -1.45 - this.ce, 1.45 - this.ce); this.pose(up);

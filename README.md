@@ -18,8 +18,8 @@ There is no build step. `index.html` is at the root, so Pages can serve the `mai
 
 | Controller | Keyboard | Action |
 |---|---|---|
-| Left stick | W A S D | Walk, jog and run. Suit hovering: move any way. Suit flying: bank, climb and dive. In the ship: turns it only |
-| Right stick | Mouse | Look and aim. The suit flies where you look. The ship and car do not follow it |
+| Left stick | W A S D | Walk, jog and run. Suit flying: turn, climb and dive. Suit hovering: turn, move forward and back. In the ship: turns it only |
+| Right stick | Mouse | Look and aim. Never steers |
 | D-pad left | G | Call the suit. It flies to you in pieces and closes around you while you keep moving. Press again to take it off, at any time |
 | RT | Shift | Thrust, in the suit. From the ground the ship lifts straight up first, then flies forward |
 | LT | X | Air brake |
@@ -33,7 +33,7 @@ There is no build step. `index.html` is at the root, so Pages can serve the `mai
 | Y | F | Jets off and on |
 | LB | Q | Barrel roll |
 | R3 | Z / V | Shoulder, close, normal or far camera. In the ship and car: close, cockpit or driver's seat, normal or far. Hold to look ahead |
-| D-pad right | T | Time of day |
+| D-pad right | T | Skip ahead to the next time of day |
 | View / Menu | H / P | Hide display / pause |
 
 ### On foot and in the suit
@@ -57,6 +57,12 @@ The car is a simulation, stepped 600 times a second: 1735 kg on four sprung whee
 
 Seven cities joined by motorways, and countryside between them. Buildings that stand on a street have shop fronts, lobbies or a front door, lit at night. Pavements carry traffic signals, benches, bins, hydrants, post boxes, bus stops and parked cars, all of which can be knocked over. About 230 small places are scattered over the land: homesteads with paddocks and crops, forest camps with lookout towers, desert outposts, snow huts, beach huts with jetties, and stilt huts in the jungle and marsh. A last pass at start-up removes anything that ended up in a carriageway or inside a wall.
 
+The roads carry nine kinds of car, three vans, four lorries, two buses and flying cars, and the pavements eight kinds of walker.
+
+## Day and night
+
+The sky turns once every 24 minutes. The time of day depends on where you are: east is later, so a long flight east or west crosses from day into night. Each planet turns at its own rate and has a day side and a night side. Clouds, their shadows, trees and grass follow one wind that wanders and gusts.
+
 ## Planets
 
 Fly there, or use Travel in the pause menu.
@@ -78,5 +84,6 @@ Fly there, or use Travel in the pause menu.
 - `js/synth.js`, `js/audio.js` - every engine, blast and impact sound, generated in the background at start-up, and the mixer
 - `js/weapons.js`, `js/destruct.js` - weapons and damage
 - `js/world.js`, `js/gen.js`, `js/city.js`, `js/flora.js`, `js/life.js`, `js/ships.js` - terrain, cities, plants, people, animals and boats
+- `js/models.js` - the shapes of the road vehicles and the walkers
 - `js/sky.js`, `js/water.js`, `js/fx.js`, `js/post.js` - sky and space, ocean, effects and final picture
 - `lib/` - three.js r180 (MIT licence)

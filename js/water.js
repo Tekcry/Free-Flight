@@ -15,12 +15,12 @@ export class Water {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix);
     const m = this.m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, uniforms: { ...U, uH: world.tex.uH, uMir: { value: this.rt.texture }, uTM: { value: this.tm }, uMK: this.k },
       vertexShader: `varying vec3 vWP; varying vec4 vM; uniform float uTime; uniform mat4 uTM; ${BEND} ${WAVES} void main(){ vec4 w=modelMatrix*vec4(position,1.); float r=length(position.xz); w.y+=swell(w.xz,uTime).x*(1.-smoothstep(${CFG.lite ? '60.,260.' : '180.,700.'},r)); vWP=w.xyz; vec3 q=planet(w.xyz); vM=uTM*vec4(w.x,0.,w.z,1.); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`,
-      fragmentShader: /* glsl */`varying vec3 vWP; varying vec4 vM; uniform float uTime,uNight,uMK,uCloud; uniform sampler2D uNoise,uMir; uniform vec3 uSunC,uZen,uAmb,uJet,uPlayer; ${FOG} ${world.HT} ${WAVES}
+      fragmentShader: /* glsl */`varying vec3 vWP; varying vec4 vM; uniform float uTime,uNight,uMK,uCloud; uniform vec2 uWindO; uniform sampler2D uNoise,uMir; uniform vec3 uSunC,uZen,uAmb,uJet,uPlayer; ${FOG} ${world.HT} ${WAVES}
       void main(){ vec2 P=vWP.xz; vec3 V=cameraPosition-vWP; float far=length(V); V/=far; float det=1.-smoothstep(200.,3500.,far), t=uTime;
         float dep=-hgt(P); vec4 a=texture2D(uNoise,P/97.+vec2(t*.010,t*.007)), b=texture2D(uNoise,P/43.-vec2(t*.016,-t*.010)), c=texture2D(uNoise,P/1300.+t*.0008), e4=texture2D(uNoise,P/11.+vec2(-t*.05,t*.04));
         vec4 sw=swell(P,t); float calm=smoothstep(.5,10.,dep)*(1.-smoothstep(500.,2500.,far));
         vec2 g=((a.rg-.5)*.30+(b.gr-.5)*.26+(e4.rg-.5)*.16*det)*(.45+.75*c.r); vec3 n=normalize(vec3(-sw.y*1.3*calm+g.x,1.,-sw.z*1.3*calm+g.y)); if(!gl_FrontFacing) n=-n;
-        float cs=${CFG.lite ? 'texture2D(uNoise,(P+t*5.)/5200.).r' : 'texture2D(uNoise,(P+t*5.)/6100.).r*.68+texture2D(uNoise,(P+t*5.)/1500.).r*.32'}, sh=1.-.5*uCloud*smoothstep(.53,.60,cs); vec3 lit=uSunC*.27*sh+uAmb*.42;
+        float cs=${CFG.lite ? 'texture2D(uNoise,(P-uWindO)/5200.).r' : 'texture2D(uNoise,(P-uWindO)/6100.).r*.68+texture2D(uNoise,(P-uWindO)/1500.).r*.32'}, sh=1.-.5*uCloud*smoothstep(.53,.60,cs); vec3 lit=uSunC*.27*sh+uAmb*.42;
         float d=dep+(a.r-.5)*3.; vec3 col=mix(vec3(.22,.85,.74),vec3(.02,.50,.62),smoothstep(1.,14.,d)); col=mix(col,vec3(.008,.20,.42),smoothstep(12.,70.,d)); col=mix(col,vec3(.006,.10,.28),smoothstep(100.,360.,d)); col*=.85+.3*c.g;
         col*=lit; float crest=clamp((sw.x+.25)*1.1,0.,1.)*calm; col+=vec3(.02,.42,.36)*uSunC*.16*sh*crest*pow(max(dot(-V,normalize(uSunDir*vec3(1.,.2,1.)))*.5+.5,0.),2.);
         vec3 Rf=reflect(-V,n); Rf.y=abs(Rf.y); float nv=max(dot(V,n),0.), fr=.03+.97*pow(clamp(1.-nv,0.,1.),5.); fr=mix(fr,.04+.6*pow(1.-max(V.y,0.),4.),smoothstep(900.,4000.,far));

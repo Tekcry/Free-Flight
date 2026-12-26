@@ -26,7 +26,7 @@ export const U = {
   uCurv: { value: 1 / 150000 }, uTime: { value: 0 }, uNight: { value: 0 }, uSpace: { value: 0 },
   uFogC: { value: new T.Color() }, uFogD: { value: 1 / 9000 }, uFogMax: { value: 1 }, uGlow: { value: new T.Color() },
   uSunDir: { value: v3(0, 1, 0) }, uSunC: { value: new T.Color() }, uZen: { value: new T.Color() }, uAmb: { value: new T.Color() },
-  uNoise: { value: null }, uPlayer: { value: v3() }, uJet: { value: new T.Color(0, 0, 0) }, uCloud: { value: 1 }, uMirror: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uWaterY: { value: 0 }, uLamp: { value: new T.Vector4(0, 0, 1, 0) }, uBl: { value: new T.Vector4(0, -1e5, 0, 0) },
+  uNoise: { value: null }, uPlayer: { value: v3() }, uBig: { value: 1 }, uJet: { value: new T.Color(0, 0, 0) }, uCloud: { value: 1 }, uMirror: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uWaterY: { value: 0 }, uLamp: { value: new T.Vector4(0, 0, 1, 0) }, uBl: { value: new T.Vector4(0, -1e5, 0, 0) },
   uWake: { value: [...Array(8)].map(() => new T.Vector4(0, -1e5, 0, 0)) }, uWakeD: { value: [...Array(8)].map(() => new T.Vector4(0, 0, 0, 10)) },
 };
 // Air pushed about by the pilot: a trail of gusts that every plant leans to.
@@ -37,6 +37,12 @@ vec3 gust(vec3 o){ vec3 w=vec3(0.); for(int i=0;i<8;i++){ float k=uWake[i].w; if
 // angles because GPU sin() is too coarse there and would make the ground jitter.
 export const BEND = /* glsl */`
 uniform float uCurv;
+// how far the bend moves a point: small near the camera, so it stays exact however far from home the camera is
+vec3 bendD(vec3 p){
+  vec2 d=p.xz-cameraPosition.xz; float L=length(d), th=min(L*uCurv,3.1), R=1./uCurv, t2=th*th; vec2 dir=L>.001?d/L:vec2(0.);
+  if(th<.6){ float a=-t2/6.*(1.-t2/20.*(1.-t2/42.)), q=t2*.5*(1.-t2/12.*(1.-t2/30.)); return vec3(dir.x*(L*a+p.y*th*(1.+a)),-p.y*q-R*q,dir.y*(L*a+p.y*th*(1.+a))); }
+  float s=sin(th), q=1.-cos(th); return vec3(dir.x*((R+p.y)*s-L),-p.y*q-R*q,dir.y*((R+p.y)*s-L));
+}
 vec3 planet(vec3 p){
   vec2 d=p.xz-cameraPosition.xz; float L=length(d), th=min(L*uCurv,3.1), R=1./uCurv, t2=th*th, s, q;
   if(th<.6){ s=th*(1.-t2/6.*(1.-t2/20.*(1.-t2/42.))); q=t2*.5*(1.-t2/12.*(1.-t2/30.)); }
@@ -80,7 +86,7 @@ export function toon(opts = {}, mod, { bend = true, space = false } = {}) {
         mvPosition=instanceMatrix*mvPosition;
         #endif
         vec4 wp_=modelMatrix*mvPosition; vWP=wp_.xyz;
-        mvPosition=viewMatrix*vec4(${bend ? 'planet(wp_.xyz)' : 'wp_.xyz'},1.); gl_Position=projectionMatrix*mvPosition;`);
+        ${bend ? 'vec3 w0_=(modelMatrix*mvPosition).xyz; mvPosition=modelViewMatrix*mvPosition; mvPosition.xyz+=mat3(viewMatrix)*((wp_.xyz-w0_)+bendD(wp_.xyz));' : 'mvPosition=modelViewMatrix*mvPosition;'} gl_Position=projectionMatrix*mvPosition;`);
     s.fragmentShader = 'varying vec3 vWP;\nuniform float uTime,uNight,uSpace,uCloud,uMirror,uEnvK;uniform sampler2D uNoise;uniform samplerCube uEnv;uniform vec3 uZen,uSunC,uAmb,uJet,uPlayer;uniform vec4 uLamp,uBl;\n' + s.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FOG)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (space ? '' : LIT))
@@ -168,7 +174,7 @@ export class Field {
 // Boxes may be turned (c, s = cos and sin of the turn) and may slope along their own z (sl).
 const Lp = { x: 0, y: 0, z: 0 }, TP = v3();
 export class Solids {
-  constructor() { this.g = new Map(); this.list = []; this.dyn = []; this.leaf = null; this.hit = v3(); this.st = 0; }
+  constructor() { this.g = new Map(); this.list = []; this.dyn = []; this.leaf = null; this.hit = v3(); this.st = 0; this.gl = null; } // gl: the planet close by, if there is one
   put(o, x0, z0, x1, z1) { this.list.push(o); for (let i = Math.floor(x0 / 60); i <= Math.floor(x1 / 60); i++) for (let j = Math.floor(z0 / 60); j <= Math.floor(z1 / 60); j++) { const k = i * 100003 + j; let a = this.g.get(k); a || this.g.set(k, a = []); a.push(o); } return o; }
   mk(cx, y0, cz, w, h, d, ry = 0, sl = 0) { const o = { t: 0, x: cx, z: cz, w, d, x0: cx - w / 2, y0, z0: cz - d / 2, x1: cx + w / 2, y1: y0 + h, z1: cz + d / 2 }; if (ry || sl) { o.c = Math.cos(ry); o.s = Math.sin(ry); o.sl = sl; } return o; }
   box(cx, y0, cz, w, h, d, ry = 0, sl = 0) { const o = this.mk(cx, y0, cz, w, h, d, ry, sl), a = o.c === undefined ? w / 2 : Math.abs(o.c) * w / 2 + Math.abs(o.s) * d / 2, b = o.c === undefined ? d / 2 : Math.abs(o.s) * w / 2 + Math.abs(o.c) * d / 2; return this.put(o, cx - a - 4, cz - b - 4, cx + a + 4, cz + b + 4); }
@@ -179,6 +185,7 @@ export class Solids {
   near(x, z) { return this.g.get(Math.floor(x / 60) * 100003 + Math.floor(z / 60)); }
   // Pushes a sphere out of everything it overlaps. gate(o,nx,ny,nz) may return true to let it pass; cb(nx,ny,nz) per contact.
   resolve(p, r, cb, gate) {
+    if (this.gl) this.gl.resolve(p, r, cb, gate);
     this.flora?.touch(p, r, cb, gate, this); const a = this.near(p.x, p.z); if (a) for (const o of a) if (!o.off) this.touch(o, p, r, cb, gate);
     for (const o of this.dyn) if (!o.off) { const dx = p.x - o.x, dz = p.z - o.z; if (dx * dx + dz * dz < (o.R + r) ** 2) this.touch(o, p, r, cb, gate); }
   }
@@ -215,6 +222,7 @@ export class Solids {
       }
   }
   inside(x, y, z, r) {
+    if (this.gl?.inside(x, y, z, r)) return true;
     const f = o => { if (o.off || o.open) return false; if (o.t === 2) return Math.hypot(x - o.x, y - o.y, z - o.z) < o.r + r; if (o.t === 0) { let X = x, Z = z, Y = y; if (o.c !== undefined) { const dx = x - o.x, dz = z - o.z, lz = dx * o.s + dz * o.c; X = o.x + dx * o.c - dz * o.s; Z = o.z + lz; Y = y - o.sl * lz; } return X > o.x0 - r && X < o.x1 + r && Y > o.y0 - r && Y < o.y1 + r && Z > o.z0 - r && Z < o.z1 + r; } return false; };
     const a = this.near(x, z); if (a) for (const o of a) if (f(o)) return true; for (const o of this.dyn) if (Math.abs(x - o.x) < o.R + r && f(o)) return true; return false;
   }

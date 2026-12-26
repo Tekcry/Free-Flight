@@ -7,8 +7,8 @@ import { STEP } from './city.js';
 
 const W = '#ffffff', PW = 1024, q1 = v3(), tmp = [0, 0, 0, 0, 0, 1];
 // part with a joint: k 1 swings about x at (y a, z b); 2 flaps about z at (x a, y b); 3 sways sideways towards the tail
-const J = (g, k = 0, a = 0, b = 0, ph = 0, amp = 0) => { const n = g.attributes.position.count, j = new Float32Array(n * 4), c = new Float32Array(n); for (let i = 0; i < n; i++) { j.set([a, b, ph, amp], i * 4); c[i] = k; } g.setAttribute('aJ', new T.BufferAttribute(j, 4)); g.setAttribute('aK', new T.BufferAttribute(c, 1)); return g; };
-const join = ps => { const g = new T.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3], ['aJ', 4], ['aK', 1]]) { let n = 0; for (const p of ps) n += p.attributes[k].array.length; const a = new Float32Array(n); n = 0; for (const p of ps) { a.set(p.attributes[k].array, n); n += p.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(a, s)); } return g; };
+export const J = (g, k = 0, a = 0, b = 0, ph = 0, amp = 0) => { const n = g.attributes.position.count, j = new Float32Array(n * 4), c = new Float32Array(n); for (let i = 0; i < n; i++) { j.set([a, b, ph, amp], i * 4); c[i] = k; } g.setAttribute('aJ', new T.BufferAttribute(j, 4)); g.setAttribute('aK', new T.BufferAttribute(c, 1)); return g; };
+export const join = ps => { const g = new T.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3], ['aJ', 4], ['aK', 1]]) { let n = 0; for (const p of ps) n += p.attributes[k].array.length; const a = new Float32Array(n); n = 0; for (const p of ps) { a.set(p.attributes[k].array, n); n += p.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(a, s)); } return g; };
 const role = (g, r, k = 1) => { const a = g.attributes.color.array; for (let i = 0; i < a.length; i += 3) { a[i] = r; a[i + 1] = k; a[i + 2] = 0; } return g; };
 const ball = (x, y, z, w = 8, h = 6) => new T.SphereGeometry(1, w, h).scale(x, y, z), stick = (a, b, h, n = 5) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z), cone = (r, h, n = 5) => new T.ConeGeometry(r, h, n);
 

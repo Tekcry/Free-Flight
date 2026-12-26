@@ -21,6 +21,11 @@ export const TOWNS = [
   { n: 'Meridian City', x: 0, z: 0, r: 1560, h: 10, k: 'metro' }, { n: 'Sol Vega', x: 4750, z: -900, r: 640, h: 34, k: 'neon', c: [226, 178, 118] }, { n: 'Westhaven', x: -8300, z: -250, r: 560, h: 12, k: 'harbour', c: [150, 176, 120] },
   { n: 'Cedar Falls', x: -5250, z: -1750, r: 430, h: 70, k: 'forest', c: [96, 138, 72] }, { n: 'Frostholm', x: 1250, z: -5350, r: 400, h: 230, k: 'alpine', c: [226, 234, 244] }, { n: 'Redrock', x: 7700, z: -5000, r: 440, h: 96, k: 'adobe', c: [206, 124, 78] }, { n: 'Pinegate', x: -6300, z: -5300, r: 360, h: 180, k: 'alpine', c: [120, 150, 104] },
 ];
+// No city stands on a table. Meridian climbs from its waterfront to its inland edge and rolls a little from side to side (level round
+// the great tower at its heart); each town lies on a slope of its own. Curvature is kept tiny so streets and squares lie true on it.
+for (let i = 1; i < TOWNS.length; i++) { const a = hash2(i * 3 + 1, 7) * 6.283; TOWNS[i].sx = .017 * Math.cos(a); TOWNS[i].sz = .017 * Math.sin(a); }
+export const cityH = (x, z) => 10 + (22 * (ss(900, -1500, z) - .28175) + 3 * Math.sin((x - 60) / 420) * ss(900, -300, z)) * ss(60, 640, Math.hypot(x - 60, z - 60));
+export const townH = (t, x, z) => { let dx = x - t.x, dz = z - t.z; const l = Math.hypot(dx, dz); if (l > t.r) { dx *= t.r / l; dz *= t.r / l; } return t.h + dx * t.sx + dz * t.sz; };
 export const metroIn = (x, z) => Math.max(Math.abs(x) - 1560, -1560 - z, z - 1320) < 0;
 export const cityOf = (x, z) => { if (metroIn(x, z)) return TOWNS[0]; for (let i = 1; i < TOWNS.length; i++) { const t = TOWNS[i]; if (Math.hypot(x - t.x, z - t.z) < t.r + 20) return t; } return null; };
 export const cityAt = (x, z) => cityOf(x, z) ? 1 : 0;
@@ -42,16 +47,20 @@ export function site(x, z) {
   O.g = 0; O.strata = 0; O.snow = 0; O.b = B.SEA; let h;
   const cd = Math.max(Math.abs(x) - 1590, -1590 - z, z - 1350);
   if (sd > -200) {
-    const inl = ss(120, 1300, sd), base = 10 * ss(0, cd < 200 ? 40 : 220, sd);
+    // stretches of the shore stand up as headlands and cliffs instead of sloping gently into the sea
+    const cl = ss(.1, .4, noise(x / 820 + 3, z / 820 + 9.1)) * ss(520, 1150, cd), inl = ss(120, 1300, sd), base = (10 + 36 * cl) * ss(0, lerp(cd < 200 ? 40 : 220, 44, cl), sd);
     const wE = ss(2700, 3700, wx), wM = ss(-3300, -4500, wz) * (1 - ss(3300, 4700, wx)), wC = wE * ss(-1700, -2500, wz), wD = wE * (1 - wC), wF = ss(-2700, -3600, wx) * (1 - wM), wG = Math.max(0, 1 - wE - wF - wM);
     const wB = wG * ss(1500, 1150, Math.hypot(x - 2000, z + 2750) + n2 * 260);
     h = 0; c[0] = c[1] = c[2] = 0; let tw = 0; const add = (w, col) => { c[0] += col[0] * w; c[1] += col[1] * w; c[2] += col[2] * w; tw += w; };
-    if (wG > 0) { let hh = 14 + 78 * (fbm(x / 1300, z / 1300, 4) + .32) + 7 * n3 + 2 * n4;
+    let knoll = 0; if (wG > 0) { let hh = 14 + 78 * (fbm(x / 1300, z / 1300, 4) + .32) + 7 * n3 + 2 * n4;
+      // the open country is not one smooth swell: sharp little ridges, knolls and hollows break it up, away from the city
+      { const rg = Math.max(0, 1 - 2.6 * Math.abs(noise(x / 560 + 11, z / 560 - 3))), km = ss(.02, .38, noise(x / 1900 - 4, z / 1900 + 6)), far = ss(260, 950, cd); knoll = rg * rg * km * far; hh += 48 * knoll + (15 * Math.max(0, noise(x / 250, z / 250 + 9)) - 9 * Math.max(0, noise(x / 330 + 7, z / 330))) * km * far; }
       if (wB > 0) { const t = (hh + 34 * (n2 + .4)) / 9, f = Math.floor(t); hh = lerp(hh, 9 * (f + ss(.35, .8, t - f)), wB); }
       h += wG * hh; const col = [...PAL.grass]; mix(col, n3 > .1 ? PAL.grass2 : PAL.lush, .6);
       if (r > 2100 && r < 5200 && wB < .3) { const a = x + n2 * 90, b = z + n1 * 200, i = Math.floor(a / 230), j = Math.floor(b / 150 + (i & 1) * .5), q = hash2(i, j); if (q > .45) { const e = Math.min(a / 230 - i, 1 - (a / 230 - i)) * 230; set(col, PAL['f' + (q * 77 % 7 | 0)]); if (e < 11) mix(col, PAL.forest, .7); } }
       if (wB > .3) { set(col, PAL.blo); mix(col, PAL.blo2, ss(-.05, .3, n3) * .75); }
-      add(wG, col); O.g += wG; }
+      if (knoll > .45) mix(col, PAL.stone, (knoll - .45) * .9);
+      add(wG, col); O.g += wG * (1 - .6 * ss(.5, .9, knoll)); }
     if (wF > 0) { h += wF * (30 + 300 * Math.max(0, fbm(x / 1500 + 7, z / 1500, 5) + .2) + 18 * n3 + 4 * n4); const col = [...PAL.forest]; mix(col, PAL.forest2, ss(-.2, .35, n3 + n2 * .5)); add(wF, col); O.g += wF; }
     if (wD > 0) { const u = (wx * .8 + wz * .35) / 165 + 2.4 * noise(x / 760, z / 760), q = 1 - Math.abs(Math.sin(u)); const mesa = ss(.27, .34, noise(x / 1250 + 50, z / 1250)) * (125 + 80 * n2);
       h += wD * (24 + 34 * q * q * (.6 + n2) + 40 * (n1 + .3) + mesa); const col = [...PAL.dune]; mix(col, PAL.dune2, ss(.35, .75, q) * .6); if (mesa > 6) mix(col, PAL.clay2, .9); O.strata += wD * ss(4, 30, mesa); add(wD, col); }
@@ -70,15 +79,15 @@ export function site(x, z) {
       else if (b === B.GIANT) { hh = lerp(h, 40 + 26 * n2 + 5 * n3, .75); set(col, PAL.jung); mix(col, PAL.aut2, ss(0, .3, n3)); }
       else { hh = h * .8 + 12; set(col, PAL.aut); mix(col, PAL.aut2, ss(-.1, .25, n3)); }
       h = lerp(h, hh, w); mix(c, col, w); O.g = lerp(O.g, g, w); O.strata *= 1 - w; O.snow *= 1 - w; if (w > .5) { zb = b; zw = w; } }
-    h = lerp(base, h, inl) * ss(0, 60, sd);
+    h = lerp(base, h, inl) * ss(0, 60, sd); if (cl > .25 && sd < 120 && h > 4) { const k = cl * ss(120, 60, sd); mix(c, PAL.stone, .75 * k); O.g *= 1 - .8 * k; }
     O.b = wF > .5 ? B.FOREST : wD > .5 ? B.DESERT : wC > .5 ? B.CANYON : wM > .5 ? B.SNOW : wB > .5 ? B.BLOSSOM : B.MEADOW; if (zb >= 0) O.b = zb;
     const cut = (d, w, dep) => { const cap = 7 + Math.max(0, d - w - 40) * .32; if (h > cap) h = cap + (h - cap) * ss(300, 1400, d - w); h = lerp(-dep, h, ss(w - 18, w + 30, d)); if (d < w + 26) { mix(c, PAL.sand, .85); O.g = 0; } };
     if (z > -4300) cut(Math.abs(x - RIVER(z)) + Math.max(0, -4000 - z) * .4, 58, 9);
     for (const l of LAKES) { const d = Math.hypot(x - l.x, z - l.z) - l.r * .22 * n2; if (d < l.r + 1400) cut(d, l.r, l.r > 500 ? 34 : 12); }
     for (const p of PYRAMIDS) { const d = Math.max(Math.abs(x - p.x), Math.abs(z - p.z)); if (d < p.half + 260) h = lerp(28, h, ss(p.half + 40, p.half + 260, d)); }
-    const ct = ss(30, 620, cd); if (ct < 1 && sd > 0) h = lerp(10 * ss(0, 24, sd), h, ct);
+    const ct = ss(30, 620, cd); if (ct < 1 && sd > 0) h = lerp(cityH(x, z) * ss(0, 24, sd), h, ct);
     if (sd < 0) h = sd * .1;
-    for (let i = 1; i < TOWNS.length; i++) { const t = TOWNS[i], d = Math.hypot(x - t.x, z - t.z); if (d > t.r + 620 || sd < 0) continue; const k = ss(t.r + 30, t.r + 600, d + 40 * n2); h = lerp(t.h, h, k); if (d < t.r + 20) { O.b = B.CITY; O.g = 0; O.strata = O.snow = 0; set(c, t.c); mix(c, PAL.stone, .12 + .2 * n4); } }
+    for (let i = 1; i < TOWNS.length; i++) { const t = TOWNS[i], d = Math.hypot(x - t.x, z - t.z); if (d > t.r + 620 || sd < 0) continue; const k = ss(t.r + 30, t.r + 600, d + 40 * n2); h = lerp(townH(t, x, z), h, k); if (d < t.r + 20) { O.b = B.CITY; O.g = 0; O.strata = O.snow = 0; set(c, t.c); mix(c, PAL.stone, .12 + .2 * n4); } }
     if (h < 3.2 && cd > 60 && O.b !== B.CITY && zb !== B.MARSH) { mix(c, PAL.sand, ss(3.4, 2.4, h)); O.g *= ss(2.6, 3.6, h); if (h < 2.6 && h > -1) O.b = B.BEACH; }
     if (h < -1 && zb !== B.MARSH) { set(c, PAL.sea); mix(c, PAL.reef, ss(-.1, .3, n3) * .5); O.g = 0; O.b = B.SEA; }
     if (metroIn(x, z)) { O.b = B.CITY; O.g = 0; O.strata = 0; O.snow = 0; set(c, r < 720 ? PAL.city : PAL.grass2); mix(c, PAL.lush, r < 720 ? 0 : ss(-.1, .3, n3) * .6); }

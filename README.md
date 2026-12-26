@@ -18,9 +18,9 @@ There is no build step. `index.html` is at the root, so Pages can serve the `mai
 
 | Controller | Keyboard | Action |
 |---|---|---|
-| Left stick | W A S D | Walk, jog and run. Flying: turn, climb and dive. Hovering: turn, move forward and back. In the ship: turns it only |
-| Right stick | Mouse | Look and aim |
-| D-pad left | G | Call the suit. It flies to you in pieces and closes around you. Press again on the ground to take it off |
+| Left stick | W A S D | Walk, jog and run. Suit hovering: move any way. Suit flying: bank, climb and dive. In the ship: turns it only |
+| Right stick | Mouse | Look and aim. The suit flies where you look. The ship and car do not follow it |
+| D-pad left | G | Call the suit. It flies to you in pieces and closes around you while you keep moving. Press again to take it off, at any time |
 | RT | Shift | Thrust, in the suit. From the ground the ship lifts straight up first, then flies forward |
 | LT | X | Air brake |
 | RB | E or click | Fire |
@@ -38,7 +38,7 @@ There is no build step. `index.html` is at the root, so Pages can serve the `mai
 
 ### On foot and in the suit
 
-You start as a man in ordinary clothes. He walks, jogs, runs, sprints, jumps, crouches and swims, and he can drive the car and fly the ship, but he cannot fly, fire or survive a long fall. Call the suit and 30 armour plates fly in and lock on from the boots up, then it powers on. In the suit he is heavier on his feet, sprints at about 54 km/h, jumps about 2.5 m and has the jets and weapons. Call it while falling and it catches you in mid-air. The suit colour is in the pause menu.
+You start as a man in ordinary clothes. He walks, jogs, runs, sprints, jumps, crouches and swims, and he can drive the car and fly the ship, but he cannot fly, fire or survive a long fall. Call the suit and its armour plates fly in from all sides, in no fixed order, and lock on within about two seconds. You can keep walking, running or jumping while it happens, and you can cancel it or take the suit off at any moment, even in flight: the jets cut and you fall as the man until you call it back. In the suit he is heavier on his feet, sprints at about 54 km/h, jumps about 2.5 m and has the jets and weapons. Call it while falling and it catches you in mid-air. The suit colour is in the pause menu.
 
 ### In the car
 

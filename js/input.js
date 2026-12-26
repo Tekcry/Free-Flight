@@ -1,0 +1,26 @@
+// Controller first; keyboard and mouse as a stand-in.
+export class Input {
+  constructor(el) {
+    this.lx = this.ly = this.rx = this.ry = this.rt = this.lt = 0; this.live = true; this.kbm = true; this.k = new Set(); this.mx = this.my = 0; this.prev = []; this.hits = new Set(); this.invert = false; this.lookInv = false; this.sens = 1; this.pad = null; this.blocked = false; this.hL = this.hR = 0; this.ev = {}; this.kThr = 1;
+    const down = e => { if (e.target.closest?.('input,select')) return; if (!this.k.has(e.code)) this.hits.add(e.code); this.k.add(e.code); this.kbm = true; if (/Space|Arrow|Tab/.test(e.code)) e.preventDefault(); };
+    addEventListener('keydown', down); addEventListener('keyup', e => this.k.delete(e.code)); addEventListener('blur', () => { this.k.clear(); this.drag = false; });
+    el.addEventListener('pointerdown', e => { this.drag = true; this.dragT = document.pointerLockElement ? 0 : 1; this.kbm = true; el.requestPointerLock?.()?.catch?.(() => { }); }); addEventListener('pointerup', () => this.drag = false); addEventListener('mousemove', e => { if (this.drag || document.pointerLockElement) { this.mx += e.movementX; this.my += e.movementY; } });
+    el.addEventListener('wheel', e => { this.hits.add(e.deltaY < 0 ? 'WUp' : 'WDn'); e.preventDefault(); }, { passive: false });
+  }
+  read(dt) {
+    let g = null; try { for (const p of navigator.getGamepads?.() || []) if (p && p.connected && p.buttons.length > 9) { if (!g || p.timestamp > g.timestamp) g = p; } } catch { this.blocked = true; }
+    this.pad = g; const K = c => this.k.has(c) ? 1 : 0, H = c => this.hits.has(c), pr = this.prev, b = i => g?.buttons[i]?.pressed || false, tap = i => b(i) && !pr[i];
+    const dz = (x, y, z, p) => { const l = Math.hypot(x, y); if (l < z) return [0, 0]; const k = Math.min(1, (l - z) / (.96 - z)) ** p / l; return [x * k, y * k]; };
+    let gl = [0, 0], gr = [0, 0], rt = 0, lt = 0; if (g) { gl = dz(g.axes[0] || 0, -(g.axes[1] || 0), .11, 1.15); gr = dz(g.axes[2] || 0, -(g.axes[3] || 0), .13, 1.7); rt = g.buttons[7]?.value || 0; lt = g.buttons[6]?.value || 0; if (gl[0] || gl[1] || gr[0] || gr[1] || rt > .1 || lt > .1 || g.buttons.some(q => q.pressed)) this.kbm = false; }
+    const kl = this.kbm; let lx = K('KeyD') - K('KeyA'), ly = K('KeyW') - K('KeyS'); const l = Math.hypot(lx, ly) || 1; this.lx = kl ? lx / l : gl[0]; this.ly = kl ? ly / l : gl[1]; const li = this.lookInv ? -1 : 1;
+    if (kl) { const s = .0023 * this.sens / Math.max(dt, .004); this.rx = this.mx * s + (K('ArrowRight') - K('ArrowLeft')) * 2; this.ry = (-this.my * s + (K('ArrowUp') - K('ArrowDown')) * 1.6) * li; } else { this.rx = gr[0] * 3.3 * this.sens; this.ry = gr[1] * 2.3 * this.sens * li; } this.mx = this.my = 0;
+    if (H('WUp')) this.kThr = Math.min(1, this.kThr + .1); if (H('WDn')) this.kThr = Math.max(.1, this.kThr - .1); const cut = x => x < .03 ? 0 : x; this.rt = Math.max(cut(rt), (K('ShiftLeft') || K('ShiftRight')) * this.kThr); this.lt = Math.max(cut(lt), K('KeyX'));
+    if (this.mute && !b(0) && !K('Space')) this.mute = false; this.up = !this.mute && (b(0) || !!K('Space')); this.upTap = !this.mute && (tap(0) || H('Space')); this.down = b(1) || !!K('KeyC'); if (tap(10) || H('KeyB')) { this.bt = !this.bt; this.btHit = true; } this.boost = !!K('ControlLeft') || !!this.bt; this.toggle = tap(3) || H('KeyF');
+    const L = b(4) || !!K('KeyQ'), side = this.lx < -.2 ? -1 : 1, t4 = tap(4) || H('KeyQ'); if (t4) this.rs = side; const hl = L ? (this.hL += dt) : (this.hL = 0); this.rollL = t4 && this.rs < 0; this.rollR = t4 && this.rs > 0; this.holdL = hl > .3 && this.rs < 0; this.holdR = hl > .3 && this.rs > 0;
+    this.fire = b(5) || !!K('KeyE') || (this.drag && !!document.pointerLockElement && this.dragT !== 1); this.arm = tap(2) || H('KeyR'); this.pick = H('Digit1') ? 0 : H('Digit2') ? 1 : H('Digit3') ? 2 : -1; this.craft = tap(12) || H('KeyJ');
+    const r3 = b(11); this.zoomTap = false; if (r3) { this.r3T = (this.r3T || 0) + dt; } else { if (this.r3T > 0 && this.r3T < .4) this.zoomTap = true; this.r3T = 0; } if (H('KeyZ')) this.zoomTap = true; this.recenter = H('KeyV') || (r3 && this.r3T >= .4 && this.r3T - dt < .4); this.suit = tap(14) || H('KeyG'); this.time = tap(15) || H('KeyT'); this.hud = tap(8) || H('KeyH'); this.pause = tap(9) || H('Escape') || H('KeyP'); this.ok = tap(0) || H('Enter'); this.back = tap(1);
+    const na = g ? Math.sign(Math.round((g.axes[1] || 0) * .8)) : 0, nh = g ? Math.sign(Math.round((g.axes[0] || 0) * .8)) : 0; this.navY = (tap(13) ? 1 : 0) - (tap(12) ? 1 : 0) + (na && na !== this.na ? na : 0) + (H('ArrowDown') ? 1 : 0) - (H('ArrowUp') ? 1 : 0); this.navX = (tap(15) ? 1 : 0) - (tap(14) ? 1 : 0) + (nh && nh !== this.nh ? nh : 0) + (H('ArrowRight') ? 1 : 0) - (H('ArrowLeft') ? 1 : 0); this.na = na; this.nh = nh;
+    this.any = g?.buttons.some(q => q.pressed) || this.hits.size > 0; this.prev = g ? g.buttons.map(q => q.pressed) : []; this.hits.clear();
+  }
+  rumble(s, w, ms) { const v = this.pad?.vibrationActuator; if (!v || this.kbm || this.noRumble) return; const n = performance.now(); if (n < (this.rEnd || 0) && s + w < (this.rAmp || 0)) return; this.rEnd = n + ms; this.rAmp = s + w; try { v.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, s), weakMagnitude: Math.min(1, w) })?.catch?.(() => { }); } catch { } }
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thrustline jet suit</title>
+<meta name="claude:search" content="Thrustline is a third-person 3D free-roam flying game played with a game controller. The player wears an armoured jet suit and runs, launches, hovers, barrel rolls and flies through a cartoon world with a big city, forests, a jungle, a blossom valley, a coral reef and deep ocean, desert, canyons, snowy mountains, an ice shelf, a volcano, clouds and space with a moon. The suit carries a cutting laser, a Gatling gun and homing missiles, and there is a one-seat starfighter to fly. Towns are linked by motorways with traffic, and there are people, animals, birds, whales, boats and tankers. Buildings, trees and ground break on impact. The starfighter has a full first-person cockpit. Similar to a superhero flight simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#171a30;--paper:#fff4df;--hot:#ff5a36;--sun:#ffc845}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#1c78e0;color:var(--paper);font:500 18px/1.4 "Barlow Condensed","Arial Narrow",Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,p{margin:0}
+h1{font-style:italic;font-weight:800;font-size:clamp(48px,min(9vw,15vh),116px);line-height:.86;letter-spacing:-.01em}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+#hud.on{opacity:1}
+#hud *{text-shadow:0 1px 0 #171a3099,0 0 10px #171a3066}
+.dial{position:absolute;bottom:14px;font-size:14px;opacity:.85}
+.dial b{font-weight:600;font-size:24px;line-height:1;font-variant-numeric:tabular-nums;margin-right:4px}
+#spd{left:20px}#alt{right:20px;text-align:right}
+#place{position:absolute;top:16px;left:20px;font-weight:600;font-size:22px;line-height:1;transition:opacity .8s;opacity:0}
+#note{position:absolute;top:16px;right:20px;font-weight:600;font-size:17px;transition:opacity .5s;opacity:0}
+#warn{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);font-weight:600;font-size:18px;white-space:nowrap;opacity:0;transition:opacity .15s}
+#warn.on{opacity:1}
+#aim{position:absolute;left:50%;top:40%;width:22px;height:22px;margin:-11px;border:1.5px solid #fff;border-radius:50%;opacity:0;transition:opacity .15s;box-shadow:0 0 4px #171a3088}
+#aim:after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:#fff}
+#locks i{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;border:1.5px solid var(--hot);opacity:0}
+#arm{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-weight:600;font-size:18px;opacity:0;transition:opacity .3s}
+.panel{position:fixed;inset:0;display:none;overflow:auto;padding:clamp(18px,4vw,56px)}
+.panel.on{display:flex}
+#start{flex-direction:column;justify-content:space-between;gap:20px;background:linear-gradient(90deg,#171a30e6 0,#171a3099 42%,#171a3000 72%)}
+#start>div{max-width:520px}
+#go{background:var(--hot);color:#fff;font-weight:600;font-size:24px;padding:12px 26px;transform:skewX(-12deg);margin-top:20px;min-height:52px}
+#go:disabled{background:#3a4166;cursor:default}
+#load{height:6px;background:#ffffff33;margin-top:12px;max-width:300px}#load i{display:block;height:100%;background:var(--sun);transform-origin:0 0;transform:scaleX(0)}
+.keys{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:3px 16px;font-size:17px;line-height:1.3}
+.keys b{font-weight:600;color:var(--sun);white-space:nowrap}.keys span{color:#c9cdea;white-space:nowrap}
+#padmsg{margin-top:12px;color:#dfe2f6}
+#pause{background:#171a30d9;gap:clamp(24px,5vw,80px);flex-wrap:wrap;align-content:flex-start}
+#pause>div{flex:1 1 300px;max-width:520px}
+#pause h2{font-style:italic;font-weight:800;font-size:40px;line-height:1;margin-bottom:12px}
+#menu button,#menu label{display:flex;justify-content:space-between;gap:16px;width:100%;min-height:44px;align-items:center;padding:4px 14px;font-size:20px;border-bottom:1px solid #ffffff1f}
+#menu .sel,#menu button:hover{background:var(--hot);color:#fff}
+#menu span{color:var(--sun)}#menu .sel span{color:#fff}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media(max-width:700px){.keys{font-size:15px;gap:2px 10px}.keys span{display:none}.keys{grid-template-columns:auto minmax(0,1fr)}#note{top:46px;left:20px;right:auto}}
+@media(max-height:720px){.keys{font-size:14px;line-height:1.15;gap:1px 14px}#go{margin-top:10px;min-height:44px;padding:8px 22px;font-size:21px}#padmsg{margin-top:6px;font-size:16px}#start{padding-block:18px;gap:10px}}
+@media(max-height:500px){#start .keys,#pause .keys{font-size:13px;line-height:1.2;gap:3px 12px}#start .keys{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}#start .keys span,#pause .keys span{display:none}#pause .keys{grid-template-columns:auto minmax(0,1fr)}#start{background:linear-gradient(90deg,#171a30e6,#171a30a6)}#start h1{font-size:44px}#start>div{max-width:none}#start>div>p{font-size:18px!important;margin-top:6px!important}}
+@media(prefers-reduced-motion:reduce){#hud,#place,#note,#warn,#aim,#arm{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud">
+  <div id="place"></div><div id="note" role="status"></div><div id="warn">Jets off. Press Y</div>
+  <div id="aim"></div><div id="locks"><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="arm"></div>
+  <div class="dial" id="spd"><b id="sv">0</b>km/h</div>
+  <div class="dial" id="alt"><b id="av">0</b><span id="al">m</span></div>
+</div>
+<section class="panel on" id="start">
+  <div>
+    <h1>Thrust&shy;line</h1>
+    <p style="font-size:22px;margin-top:14px">A jet suit, a starfighter and one whole world.</p>
+    <button id="go" disabled>Building the world</button>
+    <div id="load"><i></i></div>
+    <p id="padmsg">Connect a controller and press any button on it.</p>
+  </div>
+  <div class="keys" id="keys"></div>
+</section>
+<section class="panel" id="pause">
+  <div><h2>Paused</h2><div id="menu"></div></div>
+  <div><h2>Controls</h2><div class="keys" id="keys2"></div></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

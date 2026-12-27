@@ -1,7 +1,8 @@
 // What the four city planets are made of: their colours, their buildings, their people and what flies over them.
 import * as T from 'three';
 import { loft } from './models.js';
-import { v3, part, lerp } from './util.js';
+import { v3, part, lerp, CFG } from './util.js';
+const LITE = CFG.lite; // on a phone the air traffic's rotor rings are drawn with fewer sides
 import { J, join } from './life.js';
 
 // building pieces. Unit footprint (-.5..5) and unit height; aU carries the wall coordinate, stretched to metres in the shader.
@@ -57,7 +58,7 @@ const V = (o, w, h, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => add(o, ne
 const mix = (a, b, t) => a + (b - a) * t, flatUV = g => { g = g.toNonIndexed(); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; };
 const hull = (o, st) => add(o, flatUV(loft(st.map(([z, w, t, b]) => { const m = (t + b) / 2; return [[w * .5, b, z], [w * .93, mix(b, m, .45), z], [w, m, z], [w * .9, mix(m, t, .72), z], [w * .5, t, z], [-w * .5, t, z], [-w * .9, mix(m, t, .72), z], [-w, m, z], [-w * .93, mix(b, m, .45), z], [-w * .5, b, z]]; }))), 1, 1);
 const dome = (o, z0, z1, w, b, t, pk = .5) => add(o, flatUV(loft([[0, .05], [pk * .45, .8], [pk, 1], [mix(pk, 1, .55), .72], [1, .05]].map(([u, k]) => { const z = mix(z0, z1, u), ww = w * (.55 + .45 * Math.sin(u * Math.PI)), h = b + (t - b) * k; return [[ww, b - .03, z], [ww * .86, mix(b, h, .62), z], [ww * .42, h, z], [-ww * .42, h, z], [-ww * .86, mix(b, h, .62), z], [-ww, b - .03, z]]; }))), 1, 1);
-const pod = (x, y, z, r, l) => [Y(6, r, r * .8, l, x, y, z, 8), V(5, r * 1.2, r * 1.2, .06, x, y, z - l * .52)], rotor = (x, y, z, r) => [add(3, new T.TorusGeometry(r, r * .2, 5, 12).rotateX(1.5708), 3, .5, x, y, z), add(5, new T.CircleGeometry(r * .82, 8).rotateX(1.5708), 1, 1, x, y - .04, z), V(6, r * 1.2, .08, .16, x - Math.sign(x) * r * .9, y, z)];
+const pod = (x, y, z, r, l) => [Y(6, r, r * .8, l, x, y, z, 8), V(5, r * 1.2, r * 1.2, .06, x, y, z - l * .52)], rotor = (x, y, z, r) => [add(3, new T.TorusGeometry(r, r * .2, LITE ? 4 : 5, LITE ? 9 : 12).rotateX(1.5708), 3, .5, x, y, z), add(5, new T.CircleGeometry(r * .82, LITE ? 6 : 8).rotateX(1.5708), 1, 1, x, y - .04, z), V(6, r * 1.2, .08, .16, x - Math.sign(x) * r * .9, y, z)];
 const sides = f => [1, -1].flatMap(f);
 export const CARS = {
   aurelia: () => [[hull(1, [[-2.4, .22, .12, -.02], [-1.9, .68, .3, -.22], [-.4, .95, .4, -.36], [1.0, .8, .3, -.34], [2.0, .45, .1, -.2], [2.5, .12, -.02, -.1]]), dome(4, -.9, 1.3, .7, .28, .8, .45), V(3, 3.5, .05, .7, 0, 0, -1.0), V(3, .06, .7, .9, 0, .5, -1.95, -.3), ...sides(s => [...pod(s * 1.2, -.02, -1.3, .22, 1.2), V(3, .05, .3, .6, s * 1.74, .12, -1.0)]), V(2, 1.0, .07, .06, 0, 0, 2.28), V(2, .9, .08, .06, 0, .1, -2.38), V(3, 1.5, .03, 3.2, 0, .39, -.1)],

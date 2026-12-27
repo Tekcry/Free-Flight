@@ -63,9 +63,11 @@ class Globe extends Orb {
     this.plan(); { const t = new T.DataTexture(this.kd, n * 6, n, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; u.uCells.value = t; }
     // the ground: a coarse ball for the distance, a fine sheet that follows the player
     { const k = CFG.lite ? 40 : 56, p = [], nn = [], ix = []; for (const f of FACE) { const o = p.length / 3; for (let j = 0; j <= k; j++) for (let i = 0; i <= k; i++) { A.copy(f.N).addScaledVector(f.U, Math.tan((i / k * 2 - 1) * PI4)).addScaledVector(f.V, Math.tan((j / k * 2 - 1) * PI4)).normalize(); nn.push(A.x, A.y, A.z); A.multiplyScalar(W.r - .3); p.push(A.x, A.y, A.z); } for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const a = o + j * (k + 1) + i, b = a + k + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setIndex(ix); this.ball = new T.Mesh(g, groundMat(u)); this.ball.layers.enable(1); this.ball.frustumCulled = false; G.add(this.ball); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setIndex(ix); this.ball = new T.Mesh(g, groundMat(u)); this.ball.layers.enable(1); this.ball.frustumCulled = false; G.add(this.ball);
+      const lo = [], s = 4; for (let f = 0; f < 6; f++) { const o = f * (k + 1) ** 2; for (let j = 0; j < k; j += s) for (let i = 0; i < k; i += s) { const a = o + j * (k + 1) + i, b = a + s * (k + 1); lo.push(a, a + s, b, a + s, b + s, b); } } this.ixHi = g.index; this.ixLo = new T.BufferAttribute(new (p.length / 3 > 65535 ? Uint32Array : Uint16Array)(lo), 1); }
   }
   // which building stands on which plot
+  setLod(lv) { this.ball.geometry.setIndex(lv === 2 ? this.ixLo : this.ixHi); }
   plan() {
     const { n, R, W } = this, m = this.m = n * n * 6; this.kd = new Uint8Array(m); this.kind = new Int8Array(m); this.own = new Int32Array(m); this.h = new Float32Array(m); this.w = new Float32Array(m); this.dir = new Float32Array(m * 3); this.ux = new Float32Array(m * 3); this.yaw = new Uint8Array(m);
     for (let f = 0; f < 6; f++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = this.at(f, i, j); this.dirOf(f, i + .5, j + .5, A); A.toArray(this.dir, k * 3); this.dirOf(f, i + 1, j + .5, B); this.dirOf(f, i, j + .5, C); D.copy(B).sub(C); const wx = D.length() * W.r; D.addScaledVector(A, -D.dot(A)).normalize().toArray(this.ux, k * 3); this.dirOf(f, i + .5, j + 1, B); this.dirOf(f, i + .5, j, C); E.crossVectors(D, A); const wz = Math.abs(B.sub(C).dot(E)) * W.r; this.w[k] = Math.min(wx, wz); this.own[k] = k; }
@@ -159,7 +161,7 @@ export class Planets {
   wire(X) { for (const g of this.L) g.X = X; }
   // the planet whose ground is closest, if any is close
   find(p) { let b = null, d = 1e9; for (const g of this.L) { const q = Math.hypot(p.x - g.c.x, p.y - g.c.y, p.z - g.c.z) - g.r; if (q < d) { d = q; b = g; } } this.alt = d; return this.near = d < 5200 ? b : null; }
-  update(dt, cam, P) { const n = this.near, ca = n ? cam.position.distanceTo(n.c) - n.r : 1e9; this.k = n ? ss(3900, 320, ca) : 0; for (const g of this.L) { g.hush = g !== n && (n ? this.alt < 2600 : cam.position.y < 6000); g.update(dt, cam, P, g === n ? this.k : 0); } }
+  update(dt, cam, P) { const n = this.near, ca = n ? cam.position.distanceTo(n.c) - n.r : 1e9; this.k = n ? ss(3900, 320, ca) : 0; for (const g of this.L) { g.hush = g !== n && (n ? this.alt < 2600 : cam.position.y < 6000); g.update(dt, cam, P, g === n ? this.k : 0); g.ballLod(cam.position); } }
   // colours the sky and the light for whoever is under this air
   sky(S, cam, P) {
     const n = this.near, u = S.uSky, k = this.k; u.uPl.value.w = k; if (!n) { S.hemi.position.set(0, 1, 0); return; } const up = A.copy(cam.position).sub(n.c), l = up.length(); up.divideScalar(l); const dm = n.W.dim || 1, d = (.22 + .78 * ss(-.12, .20, up.dot(S.sunT))) * dm, h = n.u.uHor.value, z = n.u.uZnP.value; u.uPl.value.set(up.x, up.y, up.z, k); u.uPe.value = Math.acos(clamp(n.r / l)); u.uPday.value = d; u.uPh.value.copy(h).multiplyScalar(lerp(.10, .92, d)).lerp(z, .15); u.uPz.value.copy(z).multiplyScalar(lerp(.16, 1, d));

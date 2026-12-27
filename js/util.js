@@ -127,9 +127,11 @@ export function mergeUV(parts) { const g = merge(parts); let n = 0; const a = ne
 // `d` is a flat list, 12 numbers an item: x y z sx sy sz ry r g b e0 e1
 const BC = 1536;
 export class Field {
-  constructor(scene) { this.g = new T.Group(); this.g.matrixAutoUpdate = false; scene.add(this.g); this.view = []; this.sh = []; this.always = []; this.buck = new Map(); this.bl = null; this.k = 1; this.k2 = 1; this.fr = new T.Frustum(); this.m = new T.Matrix4(); this.s = new T.Sphere(); this.n = 0; }
+  constructor(scene) { this.g = new T.Group(); this.g.matrixAutoUpdate = false; scene.add(this.g); this.view = []; this.sh = []; this.always = []; this.solos = []; this.fogLim = 1e9; this.swaps = []; this.buck = new Map(); this.bl = null; this.k = 1; this.k2 = 1; this.fr = new T.Frustum(); this.m = new T.Matrix4(); this.s = new T.Sphere(); this.n = 0; }
   // swap in the shadow list just while the shadow map is drawn
-  hook(r) { const f = r.shadowMap.render, F = this; r.shadowMap.render = function (l, s, c) { if (!F.g.parent || F.g.parent !== s) return f.call(this, l, s, c); F.g.children = F.sh; f.call(this, l, s, c); F.g.children = F.view; }; }
+  hook(r) { const f = r.shadowMap.render, F = this; r.shadowMap.render = function (l, s, c) { if (!F.g.parent || F.g.parent !== s) return f.call(this, l, s, c); F.g.children = F.sh; for (const q of F.swaps) { q.hi = q.m.geometry; q.m.geometry = q.lo; } f.call(this, l, s, c); for (const q of F.swaps) q.m.geometry = q.hi; F.g.children = F.view; }; }
+  // a detailed mesh may cast its shadow as a plainer one: the shadow map cannot show the difference
+  shadowAs(m, lo) { this.swaps.push({ m, lo, hi: null }); }
   put(c) { this.n++; if (c.farD > 9000) { this.always.push(c); return; } const i = Math.floor(c.x / BC), j = Math.floor(c.z / BC), k = i * 1000 + j; let b = this.buck.get(k); if (!b) { this.buck.set(k, b = { x: (i + .5) * BC, z: (j + .5) * BC, far: 0, r: 0, l: [] }); this.bl = [...this.buck.values()]; } b.l.push(c); b.far = Math.max(b.far, c.farD); b.r = Math.max(b.r, Math.hypot(c.x - b.x, c.z - b.z) + c.r); }
   // geos: one mesh, or with `split` a near, middle and far mesh: the far one drawn per big tile, the others per small tile.
   add(geos, mat, d, { tile = 768, split = 0, dist = [110, 700], farD = 5500, cast = true, extra = false, height = 40, receive = true, thin = 1, mirror = true, under = false, lazy = false } = {}) {
@@ -155,19 +157,22 @@ export class Field {
     refs.set = (i, m) => { wr(refs.list[refs.c[i]], refs.s[i] * 16, m); if (refs.fc && refs.fc[i] >= 0) wr(refs.list[refs.fc[i]], refs.fs[i] * 16, m); };
     return refs;
   }
+  // big fixed things that are one mesh each (roads, bridges, landmarks): left out of a pass when out of range or out of its view, and out of the shadow map when far from it
+  solo(m) { if (m.isInstancedMesh) m.computeBoundingSphere(); else if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const b = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere; if (!b || !(b.radius > 0)) return; this.solos.push({ m, b, c: v3(), cast: m.castShadow, far: clamp(b.radius * 300, 6500, 17000), x: 0, y: 0, z: 0, r: b.radius }); }
   sees(c, p) { planetJS(c.x, c.y, c.z, p, this.s.center); this.s.radius = c.r * 1.35 + 30; return this.fr.intersectsSphere(this.s); }
   update(cam, shadowR, pass = 0) { // pass 0 = the real view, 1 = mirror, 2 = reflection cube
     this.fr.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const p = cam.position, V = this.view = [], S = pass ? null : (this.sh = []);
     for (const c of this.always) this.one(c, p, shadowR, pass, V, S);
+    for (const o of this.solos) { const m = o.m, c = o.c.copy(o.b.center).applyMatrix4(m.matrixWorld); o.x = c.x; o.y = c.y; o.z = c.z; const d = c.distanceTo(p) - o.r, sh = !pass && o.cast && d < shadowR + 60; m.visible = !m.userData.off && d < Math.min(o.far * (pass ? .6 : 1), this.fogLim) && (sh || this.sees(o, p)); if (!pass) m.castShadow = sh; }
     if (this.bl) for (const b of this.bl) { const lim = b.far * (pass === 1 ? this.k2 * .6 : 1) + b.r, dx = b.x - p.x, dz = b.z - p.z; if (dx * dx + dz * dz > lim * lim) continue; for (const c of b.l) this.one(c, p, shadowR, pass, V, S); }
     this.g.children = V;
   }
   one(c, p, shadowR, pass, V, S) {
-    if (pass && !c.mirror) return; const dx = c.x - p.x, dy = c.y - p.y, dz = c.z - p.z, K = c.farD > 9000 ? 1 : this.k, far = pass === 2 ? Math.min(2600 * this.k2, c.farD) : pass ? (K === 1 && c.farD > 9000 ? 6000 * this.k2 : c.farD * K * .6 * this.k2) : c.farD * K, lim = far + c.r, d2 = dx * dx + dy * dy + dz * dz; if (d2 > lim * lim) return;
+    if (pass && !c.mirror) return; const dx = c.x - p.x, dy = c.y - p.y, dz = c.z - p.z, K = c.farD > 9000 ? 1 : this.k, far = pass === 2 ? Math.min(2600 * this.k2, c.farD) : pass ? (K === 1 && c.farD > 9000 ? 6000 * this.k2 : c.farD * K * .6 * this.k2) : c.farD * K, lim = Math.min(far, this.fogLim) + c.r, d2 = dx * dx + dy * dy + dz * dz; if (d2 > lim * lim) return;
     if (c.under && p.y > 0 && (p.y > 420 || pass)) return; const d = Math.sqrt(d2) - c.r, sh = !pass && c.cast && d < shadowR, vis = this.sees(c, p); if (!vis && !sh) return;
-    if (!c.kids) { if (vis) V.push(c.g[0]); if (sh) S.push(c.g[0]); return; }
+    if (!c.kids) { const lo = c.g.length > 1; if (vis) V.push(c.g[lo && d > c.dist[0] ? 1 : 0]); if (sh) S.push(c.g[lo ? 1 : 0]); return; } // a second mesh, if given, is the same thing in fewer sides: for tiles some way off, and for the shadow map
     if (d >= (pass === 2 ? -1e9 : pass ? 60 * this.k2 : c.dist[1] * K)) { if (vis) V.push(c.g[0]); return; }
-    for (const k of c.kids) { const e = Math.hypot(k.x - p.x, k.y - p.y, k.z - p.z) - k.r, l = k.g.length > 1 && e > (pass ? -1e9 : c.dist[0] * K) ? 1 : 0; if (vis && this.sees(k, p)) V.push(k.g[l]); if (sh && e < shadowR) S.push(k.g[k.g.length > 1 && e > c.dist[0] * K * .3 ? 1 : 0]); }
+    for (const k of c.kids) { const e = Math.hypot(k.x - p.x, k.y - p.y, k.z - p.z) - k.r, l = k.g.length > 1 && e > (pass ? -1e9 : c.dist[0] * K) ? 1 : 0; if (vis && this.sees(k, p)) V.push(k.g[l]); if (sh && e < shadowR) S.push(k.g[k.g.length > 1 && (CFG.lite || e > c.dist[0] * K * .3) ? 1 : 0]); }
   }
 }
 

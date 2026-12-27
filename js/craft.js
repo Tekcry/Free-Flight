@@ -2,7 +2,7 @@
 // While it is being flown the player's own physics drive it; the rest of the time it looks after itself.
 import * as T from 'three';
 import { U, CFG, toon, part, merge, v3, clamp, lerp, ss, damp, noise } from './util.js';
-import { skin, plate, flame, burnJet, suitMat, paletteOf } from './suit.js';
+import { skin, plate, plate as plate0, flame, burnJet, suitMat, paletteOf } from './suit.js';
 
 const A = v3(), B = v3(), C = v3(), Q = new T.Quaternion(), M = new T.Matrix4(), X = v3(1, 0, 0), Y = v3(0, 1, 0), Zz = v3(0, 0, 1), r1 = () => Math.random() * 2 - 1;
 export const SEAT = v3(0, -.03, 1.02), LEN = 11;
@@ -11,7 +11,9 @@ const role = (r, g) => { if (g.attributes.uv) g.deleteAttribute('uv'); const q =
 const flip = g => { g = g.clone(); const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { p[i] *= -1; n[i] *= -1; } for (let i = 0; i < p.length; i += 9) for (const q of [p, n]) for (let k = 0; k < 3; k++) { const t = q[i + 3 + k]; q[i + 3 + k] = q[i + 6 + k]; q[i + 6 + k] = t; } return g; };
 const both = a => [...a, ...a.map(flip)];
 
-function hull() {
+// k < 1 gives the same ship in fewer, larger facets: what is drawn when it stands some way off
+function hull(k = 1) {
+  const plate = (S, o) => plate0(S, k < 1 ? { ...o, nv: Math.max(2, Math.round((o.nv || 12) * k)), nu: o.nu && Math.max(4, Math.round(o.nu * k)), q: k } : o);
   const S = skin([[-4.3, .50, .34, -.10], [-3.3, .92, .56, -.10], [-1.9, 1.10, .68, -.08], [-.4, 1.06, .66, .02], [1.0, .82, .56, .10], [2.6, .56, .42, .12], [4.2, .32, .27, .15], [5.6, .13, .11, .18], [6.3, .015, .012, .20]]);
   const p = (r, o) => role(r, plate(S, o).applyMatrix4(lay)), out = [p(2, { o: 0, t: 0, nv: 40, nu: 40 })];
   // spine, flanks, belly and nose, each a long unbroken panel
@@ -27,7 +29,7 @@ function hull() {
   const F = skin([[0, .62, .06, 0, 0, 1.7], [.7, .40, .04, .03, -.22, 1.7], [1.25, .16, .02, .06, -.46, 1.7], [1.35, .02, .008, .06, -.5, 1.7]]), mf = mw.clone().setPosition(.40, .02, 3.55), T1 = skin([[0, .95, .075, 0, 0, 1.7], [.8, .66, .06, 0, -.42, 1.7], [1.6, .36, .04, 0, -.86, 1.7], [1.85, .06, .012, 0, -1.02, 1.7]]), mt = new T.Matrix4().makeBasis(v3(0, 0, 1), v3(Math.sin(.42), Math.cos(.42), 0), v3(-Math.cos(.42), Math.sin(.42), 0)).setPosition(.98, .42, -2.85);
   const fins = [wing(F, 0, { a: [0, 360], v: [0, 1], o: 0, t: 0, nv: 10 }, mf), wing(T1, 0, { a: [0, 360], v: [0, 1], o: 0, t: 0, nv: 12 }, mt), wing(T1, 1, { a: [-24, 24], v: [.05, .97], o: .02, t: .015, nv: 10, nu: 8 }, mt), wing(T1, 4, { a: [176, 184], v: [.2, .9], o: .01, t: .008, nv: 8, nu: 5 }, mt)];
   // engines: long nacelles with an open intake in front
-  const E = skin([[-2.35, .40, .38], [-1.9, .50, .47], [-.9, .56, .52], [.4, .54, .50], [1.3, .46, .42], [1.75, .40, .36]]), me = lay.clone().setPosition(1.02, .16, -2.3), e = (r, o) => role(r, plate(E, o).applyMatrix4(me)), at = (g, x, y, z) => g.applyMatrix4(lay).translate(x, y, z), cyl = (a, b, h, open) => new T.CylinderGeometry(a, b, h, 32, 1, open);
+  const E = skin([[-2.35, .40, .38], [-1.9, .50, .47], [-.9, .56, .52], [.4, .54, .50], [1.3, .46, .42], [1.75, .40, .36]]), me = lay.clone().setPosition(1.02, .16, -2.3), e = (r, o) => role(r, plate(E, o).applyMatrix4(me)), at = (g, x, y, z) => g.applyMatrix4(lay).translate(x, y, z), cyl = (a, b, h, open) => new T.CylinderGeometry(a, b, h, k < 1 ? 14 : 32, 1, open);
   const eng = [e(2, { v: [.0, 1], o: 0, t: 0, nv: 16, nu: 30 }), e(0, { a: [150, 390], v: [.16, .96], o: .03, t: .025, nv: 18 }), e(1, { a: [34, 146], v: [.18, .90], o: .03, t: .025, nv: 18 }), e(3, { v: [0, .13], o: .035, t: .02, nv: 6 }), e(3, { v: [.955, 1], o: .03, t: .03, nv: 4 }), e(4, { v: [.142, .152], o: .02, t: .008, nv: 2 }), role(5, at(cyl(.36, .36, .02), 1.02, .16, -.56)), role(4, at(cyl(.30, .33, .03), 1.02, .16, -4.42)), role(3, at(cyl(.14, .02, .5), 1.02, .16, -4.50))];
   // guns under the wing roots, lift jets
   const gun = [role(3, at(cyl(.045, .055, 1.5), 1.62, -.16, 1.35)), role(3, at(cyl(.045, .055, 1.5), 1.76, -.16, 1.20)), role(1, at(new T.CapsuleGeometry(.15, 1.0, 6, 16), 1.69, -.14, .25)), role(3, cyl(.24, .27, .10).translate(1.55, -.24, -1.5)), role(4, cyl(.19, .19, .03).translate(1.55, -.295, -1.5)), role(3, cyl(.17, .19, .08).translate(.42, -.42, 2.6)), role(4, cyl(.13, .13, .03).translate(.42, -.465, 2.6))];
@@ -38,7 +40,7 @@ const N1 = v3(), N2 = v3();
 export class Craft {
   constructor(scene, o) {
     Object.assign(this, o); this.on = false; this.state = 'park'; this.p = v3(); this.q = new T.Quaternion(); this.v = v3(); this.t = 0; this.wait = 0; const g = this.g = new T.Group(); scene.add(g); g.layers.enable(2);
-    const geo = merge(hull()), m = new T.Mesh(geo, suitMat()), ol = new T.Mesh(geo, this.suit.ol); m.castShadow = true; for (const q of [m, ol]) { q.frustumCulled = false; q.layers.enable(2); g.add(q); }
+    const geo = merge(hull()), m = new T.Mesh(geo, suitMat()), ol = new T.Mesh(geo, this.suit.ol); m.castShadow = true; this.skin = { m, ol, g: [geo, merge(hull(.42))], far: -1 }; this.field?.shadowAs(m, this.skin.g[1]); for (const q of [m, ol]) { q.frustumCulled = false; q.layers.enable(2); g.add(q); }
     // canopy: thin tinted glass that shows the sky it is flying through
     const K = skin([[-.95, .06, .03, -.55], [-.45, .38, .30, -.48], [.25, .52, .56, -.40], [.95, .54, .64, -.33], [1.7, .45, .50, -.24], [2.5, .26, .27, -.14], [3.1, .04, .04, -.06]]), kg = plate(K, { a: [180, 360], v: [0, 1], o: .012, t: 0, nv: 30, nu: 40 }).applyMatrix4(lay), km = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: U, vertexShader: 'varying vec3 vN,vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: 'varying vec3 vN,vW; uniform samplerCube uEnv; uniform float uEnvK; uniform vec3 uZen,uFogC,uSunC,uSunDir; void main(){ vec3 V=normalize(vW-cameraPosition), N=normalize(vN); if(dot(N,V)>0.) N=-N; vec3 R=reflect(V,N); float f=.10+.90*pow(clamp(1.+dot(N,V),0.,1.),3.); vec3 e=uEnvK>.01?textureLod(uEnv,R,.5).rgb:mix(uFogC,uZen,smoothstep(-.1,.6,R.y)); float s=pow(max(dot(R,uSunDir),0.),500.)*3.; gl_FragColor=vec4(mix(vec3(.03,.10,.15),e,f*.85+.1)+uSunC*s,.28+.6*f+min(s,.4)); }' });
@@ -77,7 +79,7 @@ export class Craft {
     { const s = this.state === 'park' && near && this.p.distanceTo(P.pos) < 60 && !this.solids.gl; for (const o of this.hard) { o.off = !s; if (!s) continue; A.set(0, 0, 1).applyQuaternion(this.q); const l = Math.hypot(A.x, A.z) || 1, sy = A.x / l, cw = A.z / l; o.x = this.p.x + o.lx * cw + o.lz * sy; o.z = this.p.z - o.lx * sy + o.lz * cw; o.c = cw; o.s = sy; o.y0 = this.p.y + o.ly; o.y1 = o.y0 + o.h; o.x0 = o.x - o.w / 2; o.x1 = o.x + o.w / 2; o.z0 = o.z - o.d / 2; o.z1 = o.z + o.d / 2; } }
     const agl = this.solids.gl ? this.solids.gl.floor(this.p, N2) : this.p.y - Math.max(this.world.height(this.p.x, this.p.z), -9e9), sp = this.v.length(); this.gear = damp(this.gear, this.on ? (P.grounded || P.agl < 14 && sp < 30 && P.cr < .2 ? 1 : 0) : this.state === 'park' ? 1 : agl < 40 && this.state !== 'call' ? 1 : 0, 5, dt); this.legs.forEach((l, i) => { l.rotation.x = (1 - this.gear) * (i ? -1.5 : 1.5); l.position.y = -.30 + .16 * (1 - this.gear); l.scale.setScalar(.3 + .7 * this.gear); l.visible = this.gear > .04; });
     this.open = damp(this.open, this.on ? 0 : this.state === 'park' && this.p.distanceTo(P.pos) < 14 ? 1 : 0, 4.5, dt); this.lid.rotation.x = -this.open * .85;
-    g.position.copy(this.p); g.quaternion.copy(this.q); g.visible = this.state !== 'gone' && near; if (!g.visible) { for (const j of this.jets) j.i = 0; return; } g.updateMatrixWorld(true); const boost = this.on ? P.boostK : this.state === 'call' ? .6 * (1 - ss(.5, .9, this.t / 2.3)) : 0; this.boost = boost; this.jets.forEach((j, i) => burnJet(j, i, time, this.jet[j.kind] * (1 + (j.kind === 'boot' ? 0 : .3 * noise(time * 3 + i * 7, i))), boost, this.v, this.cam, 1));
+    g.position.copy(this.p); g.quaternion.copy(this.q); g.visible = this.state !== 'gone' && near; if (!g.visible) { for (const j of this.jets) j.i = 0; return; } { const k = this.skin, d = this.on ? 0 : g.position.distanceTo(P.pos), far = d > 150 ? 2 : d > 70 ? 1 : 0; if (far !== k.far) { k.far = far; k.m.geometry = k.ol.geometry = k.g[far ? 1 : 0]; } k.ol.visible = far < 2 && !this.inPit; k.m.castShadow = d < 240; } g.updateMatrixWorld(true); const boost = this.on ? P.boostK : this.state === 'call' ? .6 * (1 - ss(.5, .9, this.t / 2.3)) : 0; this.boost = boost; this.jets.forEach((j, i) => burnJet(j, i, time, this.jet[j.kind] * (1 + (j.kind === 'boot' ? 0 : .3 * noise(time * 3 + i * 7, i))), boost, this.v, this.cam, 1));
     if (!this.on && this.state !== 'park') this.fx.exhaust(dt, this, { vel: this.v, boostK: boost, pos: this.p, wet: this.p.y < 0, flying: true, air: 0 }, true);
   }
 }

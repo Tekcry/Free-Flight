@@ -112,6 +112,7 @@ export class World {
   update(cam) {
     const p = cam.position; let s = L ? 1.5 : .75;
     this.rings.forEach((m, i) => { const q = 2 * s, x = Math.floor(p.x / q) * q, z = Math.floor(p.z / q) * q; m.matrix.set(s, 0, 0, x, 0, s, 0, 0, 0, 0, s, z, 0, 0, 0, 1); m.matrixWorld.copy(m.matrix); m.visible = s > 6 || p.y < 6000; s *= 2; });
-    const lo = p.y - this.height(p.x, p.z) < 90; for (const m of [this.tufts, this.blooms]) { m.material.uniforms.uC.value.copy(p); m.visible = lo && m.geometry.instanceCount > 0; } if (p.y < 0) this.blooms.visible = false;
+    const lo = p.y - this.height(p.x, p.z) < 90; let gr = false; if (lo) { const R = (CFG.lite ? 50 : 76) + CELL, { grass: A, H } = this; for (let z = -R; z <= R && !gr; z += CELL) for (let x = -R; x <= R; x += CELL) { const i = clamp(Math.round((p.x + x + HALF) / CELL - .5), 0, N - 1), j = clamp(Math.round((p.z + z + HALF) / CELL - .5), 0, N - 1), k = j * N + i; if (A[k] > 64 || H[k] < -1.2 && H[k] > -82) { gr = true; break; } } } // on streets, sand, rock and snow there is no grass to draw: its blades would all be folded away in the shader, at full cost
+    for (const m of [this.tufts, this.blooms]) { m.material.uniforms.uC.value.copy(p); m.visible = lo && gr && m.geometry.instanceCount > 0; } if (p.y < 0) this.blooms.visible = false;
   }
 }

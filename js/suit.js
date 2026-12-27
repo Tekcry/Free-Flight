@@ -22,8 +22,8 @@ export function skin(rings) {
 }
 const F = f => typeof f === 'function' ? f : () => f;
 // one plate: a patch of a skin raised by `o`, its rim rolled under by `t`
-export function plate(S, { a = [0, 360], v = [0, 1], o = .008, t = .011, nu, nv = 12, bulge = 0 } = {}) {
-  const [a0, a1, v0, v1] = [F(a[0]), F(a[1]), F(v[0]), F(v[1])], ring = typeof a[0] === 'number' && typeof a[1] === 'number' && a[1] - a[0] >= 360; nu ||= Math.max(8, Math.round((ring ? 360 : Math.abs(a1(.5) - a0(.5))) / 11)); const P = [], ix = [], e = .055, us = [], vs = [];
+export function plate(S, { a = [0, 360], v = [0, 1], o = .008, t = .011, nu, nv = 12, bulge = 0, q = 1 } = {}) {
+  const [a0, a1, v0, v1] = [F(a[0]), F(a[1]), F(v[0]), F(v[1])], ring = typeof a[0] === 'number' && typeof a[1] === 'number' && a[1] - a[0] >= 360; nu ||= Math.max(q < 1 ? 4 : 8, Math.round(q * (ring ? 360 : Math.abs(a1(.5) - a0(.5))) / 11)); const P = [], ix = [], e = .055, us = [], vs = [];
   for (let i = 0; i <= nu; i++) us.push([i / nu, 0]); if (!ring) { us.unshift([0, 1]); us.push([1, 1]); us[1][0] = e * .5; us[us.length - 2][0] = 1 - e * .5; } for (let i = 0; i <= nv; i++) vs.push([i / nv, 0]); vs.unshift([0, 1]); vs.push([1, 1]); vs[1][0] = e * .5; vs[vs.length - 2][0] = 1 - e * .5;
   for (const [vv, bv] of vs) for (const [uu, bu] of us) { const va = lerp(v0(uu), v1(uu), vv), aa = lerp(a0(vv), a1(vv), uu), p = S(va, aa), n = S.n(va, aa), k = o - (bu || bv ? t + o * .6 : 0) + bulge * Math.sin(uu * Math.PI) * Math.sin(vv * Math.PI); P.push(p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k); }
   const w = us.length; for (let j = 0; j < vs.length - 1; j++) for (let i = 0; i < w - 1; i++) { const q = j * w + i; ix.push(q, q + w, q + 1, q + 1, q + w, q + w + 1); }

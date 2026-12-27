@@ -131,7 +131,7 @@ export class Cockpit {
   }
   // lays a hanging part along a line, elbow or knee side facing `front`
   limb(m, a, b, front) { D.copy(b).sub(a).normalize().negate(); E.set(0, front ? .8 : 0, front ? .6 : 1); const x = B.crossVectors(D, E).normalize(), z = E.crossVectors(x, D); m.position.copy(a); m.quaternion.setFromRotationMatrix(M.makeBasis(x, D, z)); }
-  set(on) { this.on = on; this.g.visible = on; this.craft.lid.visible = !on; this.suit.root.visible = !on; }
+  set(on) { this.on = on; this.g.visible = on; this.craft.inPit = on; /* from the seat the hull's dark outline shell is never in view */ this.craft.lid.visible = !on; this.suit.root.visible = !on; }
   update(dt, inp, weapons, sky) {
     const P = this.player, c = this.craft, u = this.u, sp = P.vel.length(); Q.copy(c.g.quaternion).multiply(TURN).invert(); u.uSL.value.copy(U.uSunDir.value).applyQuaternion(Q); u.uUp.value.copy(P.up).applyQuaternion(Q); if (sp > 3) u.uVel.value.copy(P.vel).divideScalar(sp).applyQuaternion(Q); else u.uVel.value.set(0, 0, -1); u.uDimL.value = sky.uw ? Math.max(.25, Math.exp(P.pos.y / 260)) : 1; u.uArm.value = weapons.kind;
     const f = A.set(0, 0, 1).applyQuaternion(c.g.quaternion), hd = Math.atan2(-f.x, -f.z), pit = Math.asin(clamp(f.dot(P.up), -1, 1)), rx = B.set(-1, 0, 0).applyQuaternion(c.g.quaternion), up = D.set(0, 1, 0).applyQuaternion(c.g.quaternion), roll = Math.atan2(-rx.dot(P.up), up.dot(P.up)), kmh = sp * 3.6, alt = Math.max(0, P.pos.y), vs = P.vel.dot(P.up), W = 2.36, k = (o, v, r) => this[o] = damp(this[o] ?? v, v, r, dt);

@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { U, v3, part, merge, lerp, clamp, ss, noise } from './util.js';
 import { J, join } from './life.js';
-import { FOLK, FLOCK } from './worlds.js';
+import { leg as jleg } from './creatures.js';
+import { FOLK, FLOCK } from './creatures.js';
 import { n3, fb } from './wild.js';
 
 const PI = Math.PI, S = Math.sin, C = Math.cos, N = (n, f) => [...Array(n)].flatMap((_, i) => f(i, i / n * 2 * PI)), c0 = new T.Color(), c1 = new T.Color(), c2 = new T.Color(), mix = (a, b, t) => c0.copy(a).lerp(b, t), H = c => new T.Color(c);
@@ -68,11 +69,11 @@ const tent = [() => merge([lathe('#d8824a', [[5.2, 0], [4.6, 1.6], [2.4, 4.6], [
   () => merge([box('#8a3a26', 17, 3, 17, 0, -1, 0), ...[1, -1].map(s => box('#a84c2e', 5, 19, 6, s * 5.4, 2, 0)), ...[1, -1].map(s => box('#c8683c', 5.6, 1.2, 6.6, s * 5.4, 10, 0)), box('#b4562f', 18, 4, 7.4, 0, 21, 0), box('#d88a50', 19.4, 1, 8.4, 0, 25, 0), hot(ball('#ff7a1c', 2.1, 0, 14, 0, 1, 1, 1, 2), 1.7), torus('#e8b050', 3.2, .3, 0, 14, 0, 0), ...N(4, (i, a) => [cyl('#8a3a26', .7, .9, 4, C(a + .78) * 10.8, 2, S(a + .78) * 10.8, 7), hot(cone('#ff9a30', .7, 1.8, C(a + .78) * 10.8, 7, S(a + .78) * 10.8, 6), 1.5)]), ...[1, -1].map(s => tube('#efe2c4', [v3(s * 8, 25, 0), v3(s * 12, 28, 0), v3(s * 11, 34, 0)], .8, .1, 6, 6))])];
 
 // ---------- animals ----------
-const st = g => J(g), limb = (c, r0, r1, x, y, z, h, foot, ph, amp, fz = 1.5) => [J(part(new T.CylinderGeometry(r0, r1, h, 6), c, x, y - h / 2, z), 1, y, z, ph, amp), J(ball(foot, r1 * 1.35, x, y - h + r1 * .5, z + r1 * .5, 1, .6, fz, 0), 1, y, z, ph, amp)];
+const st = g => J(g);
 // four legs, a body, a neck and a head: enough knobs for a cat or a titan
 function beast(o) {
   const { c, c2 = c, c3 = c2, L, H: y, R, leg = .12, neck = [.4, .5], head = .22, snout = .6, tail = [.8, .05, -.3], ears = 0, sp = .42, pat } = o, p = [], f = L * .5; const body = part(new T.CapsuleGeometry(R, L, 5, 11), c, 0, y + (o.up || 0), 0, PI / 2, 0, 0, o.fat || 1, 1, o.deep || 1); paint(body, (k, X, Y, Z) => { if (Y < y - R * .35) k.set(c2); else if (pat) pat(k, X, Y, Z); }); p.push(st(body)); if (o.hump) p.push(st(ball(o.hump[0], o.hump[1], 0, y + R * .8 + (o.up || 0), o.hump[2] || 0, .8, .9, 1.4, 2)));
-  for (const [sx, z, ph] of [[1, f * .92, 0], [-1, f * .92, PI], [1, -f * .92, PI], [-1, -f * .92, 0]]) p.push(...limb(o.legc || c, leg * 1.3, leg, sx * R * (o.wide || .68), y - R * .2, z, y - R * .2, c3, ph, sp));
+  for (const [sx, z, ph] of [[1, f * .92, 0], [-1, f * .92, PI], [1, -f * .92, PI], [-1, -f * .92, 0]]) p.push(...jleg({ x: sx * R * (o.wide || .68), z, hy: y - R * .2, r: leg, c: o.legc || c, foot: c3, ph, amp: sp, kK: 5, paw: 1, hind: z < 0, fat: 1.45 }));
   const n0 = v3(0, y + R * .3, f + R * .5), n1 = v3(0, y + R * .3 + neck[0], f + R * .5 + neck[1]); if (neck[0] + neck[1] > .3) { const g = tube(c, [n0.clone().add(v3(0, -R * .3, -R * .6)), n0.clone().lerp(n1, .5).add(v3(0, o.arch || 0, 0)), n1], o.nr || R * .55, head * .7, 7, 8, null); if (pat) paint(g, pat); p.push(st(g)); }
   p.push(st(ball(c, head, n1.x, n1.y, n1.z, .95, .9, 1.05, 2)), st(ball(c2, head * .66, 0, n1.y - head * .22, n1.z + head * snout, .85, .7, 1.4, 1)), st(ball(c3, head * .2, 0, n1.y - head * .05, n1.z + head * (snout + .85), 1.2, .7, .7, 0))); for (const s of [1, -1]) { const e = ball(o.eye || '#101010', head * .17, s * head * .62, n1.y + head * .28, n1.z + head * .62, .7, 1, .7, 1); p.push(st(o.glow ? hot(e, 1.6) : e)); if (ears) p.push(st(cone(c3, head * .3, head * ears, s * head * .62, n1.y + head * (.7 + ears * .3), n1.z - head * .1, 5, -.2, -s * .35))); if (o.horn) p.push(st(tube(o.horn[0], [v3(s * head * .4, n1.y + head * .6, n1.z), v3(s * head * (1.1 * o.horn[2]), n1.y + head * (1 + o.horn[1] * .5), n1.z + head * .2), v3(s * head * (.8 * o.horn[2]), n1.y + head * (.8 + o.horn[1]), n1.z + head * .9)], head * .2, head * .04, 6, 5))); }
   { const g = tube(c, [v3(0, y + R * .3, -f - R * .6), v3(0, y + R * .3 + tail[2] * .5, -f - R * .6 - tail[0] * .5), v3(0, y + R * .3 + tail[2], -f - R * .6 - tail[0])], tail[1] * 1.6, tail[1] * .5, 8, 6); if (pat) paint(g, pat); p.push(J(g, 3, y + R * .3, -f - R * .6, 0, o.wag ?? .10)); } for (const e of o.add?.(y, f, R, n1) || []) p.push(e); return join(p);

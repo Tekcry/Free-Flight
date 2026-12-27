@@ -57,7 +57,7 @@ The car is a simulation, stepped 600 times a second: 1735 kg on four sprung whee
 
 Seven cities joined by motorways, and countryside between them. Buildings that stand on a street have shop fronts, lobbies or a front door, lit at night. Pavements carry traffic signals, benches, bins, hydrants, post boxes, bus stops and parked cars, all of which can be knocked over. About 230 small places are scattered over the land: homesteads with paddocks and crops, forest camps with lookout towers, desert outposts, snow huts, beach huts with jetties, and stilt huts in the jungle and marsh. A last pass at start-up removes anything that ended up in a carriageway or inside a wall.
 
-The roads carry nine kinds of car, three vans, four lorries, two buses and flying cars, and the pavements eight kinds of walker.
+The roads carry nine kinds of car, three vans, four lorries, two buses and flying cars, and the pavements eight kinds of walker. Three kinds of flying car cross the sky lanes. Nineteen kinds of land animal walk on jointed legs, and the sea holds ten kinds of creature. The city-world has twelve peoples of its own.
 
 ## Day and night
 
@@ -84,6 +84,7 @@ Fly there, or use Travel in the pause menu.
 - `js/synth.js`, `js/audio.js` - every engine, blast and impact sound, generated in the background at start-up, and the mixer
 - `js/weapons.js`, `js/destruct.js` - weapons and damage
 - `js/world.js`, `js/gen.js`, `js/city.js`, `js/flora.js`, `js/life.js`, `js/ships.js` - terrain, cities, plants, people, animals and boats
-- `js/models.js` - the shapes of the road vehicles and the walkers
+- `js/models.js` - the shapes of the road vehicles, the flying cars and the walkers
+- `js/creatures.js` - the shapes of the animals, birds, sea life and the peoples of the other worlds
 - `js/sky.js`, `js/water.js`, `js/fx.js`, `js/post.js` - sky and space, ocean, effects and final picture
 - `lib/` - three.js r180 (MIT licence)

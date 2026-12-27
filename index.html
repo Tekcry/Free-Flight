@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <title>Thrustline jet suit</title>
 <meta name="claude:search" content="Thrustline is a third-person 3D free-roam flying game played with a game controller. The player wears an armoured jet suit and runs, launches, hovers, barrel rolls and flies through a cartoon world with a big city, forests, a jungle, a blossom valley, a coral reef and deep ocean, desert, canyons, snowy mountains, an ice shelf, a volcano, clouds and space with a moon. The suit carries a cutting laser, a Gatling gun and homing missiles, and there is a one-seat starfighter to fly. Towns are linked by motorways with traffic, and there are people, animals, birds, whales, boats and tankers. Buildings, trees and ground break on impact. The starfighter has a full first-person cockpit. Similar to a superhero flight simulator.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#101426">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,800&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#171a30;--paper:#fff4df;--hot:#ff5a36;--sun:#ffc845}
@@ -17,18 +21,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
 #hud.on{opacity:1}
 #hud *{text-shadow:0 1px 0 #171a3099,0 0 10px #171a3066}
-.dial{position:absolute;bottom:14px;font-size:14px;opacity:.85}
+.dial{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));font-size:14px;opacity:.85}
 .dial b{font-weight:600;font-size:24px;line-height:1;font-variant-numeric:tabular-nums;margin-right:4px}
-#spd{left:20px}#alt{right:20px;text-align:right}
-#place{position:absolute;top:16px;left:20px;font-weight:600;font-size:22px;line-height:1;transition:opacity .8s;opacity:0}
-#note{position:absolute;top:16px;right:20px;font-weight:600;font-size:17px;transition:opacity .5s;opacity:0}
-#warn{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);font-weight:600;font-size:18px;white-space:nowrap;opacity:0;transition:opacity .15s}
+#spd{left:calc(20px + env(safe-area-inset-left))}#alt{right:calc(20px + env(safe-area-inset-right));text-align:right}
+#place{position:absolute;top:16px;left:calc(20px + env(safe-area-inset-left));font-weight:600;font-size:22px;line-height:1;transition:opacity .8s;opacity:0}
+#note{position:absolute;top:16px;right:calc(20px + env(safe-area-inset-right));font-weight:600;font-size:17px;transition:opacity .5s;opacity:0}
+#warn{position:absolute;left:50%;bottom:calc(32px + max(14px,env(safe-area-inset-bottom)));transform:translateX(-50%);font-weight:600;font-size:18px;white-space:nowrap;opacity:0;transition:opacity .15s}
 #warn.on{opacity:1}
 #aim{position:absolute;left:50%;top:40%;width:22px;height:22px;margin:-11px;border:1.5px solid #fff;border-radius:50%;opacity:0;transition:opacity .15s;box-shadow:0 0 4px #171a3088}
 #aim:after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:#fff}
 #locks i{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;border:1.5px solid var(--hot);opacity:0}
-#arm{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-weight:600;font-size:18px;opacity:0;transition:opacity .3s}
-.panel{position:fixed;inset:0;display:none;overflow:auto;padding:clamp(18px,4vw,56px)}
+#arm{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-weight:600;font-size:18px;opacity:0;transition:opacity .3s}
+.panel{position:fixed;inset:0;display:none;overflow:auto;padding:clamp(18px,4vw,56px);padding-left:max(clamp(18px,4vw,56px),env(safe-area-inset-left));padding-right:max(clamp(18px,4vw,56px),env(safe-area-inset-right))}
 .panel.on{display:flex}
 #start{flex-direction:column;justify-content:space-between;gap:20px;background:linear-gradient(90deg,#171a30e6 0,#171a3099 42%,#171a3000 72%)}
 #start>div{max-width:520px}

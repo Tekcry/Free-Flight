@@ -24,7 +24,8 @@ export const beastMat = u => toon({ vertexColors: true, side: T.DoubleSide }, s 
       if(aK>.5&&aK<1.5){ float a=aJ.w*sin(ph+aJ.z)*aW.z, c=cos(a), s=sin(a); vec2 o=nrm?vec2(0.):aJ.xy, q=p.yz-o; p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); }
       else if(aK>1.5&&aK<2.5){ float a=sign(aJ.x)*aJ.w*sin(uTime*4.+aW.x+aJ.z), c=cos(a), s=sin(a); vec2 o=nrm?vec2(0.):aJ.xy, q=p.xy-o; p.xy=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); }
       else if(aK>2.5&&aK<3.5&&!nrm){ float k=length(p.yz-aJ.xy); p.x+=k*aJ.w*sin(uTime*2.2+aW.x+aJ.z+k*1.6); p.z+=k*aJ.w*.6*cos(uTime*1.8+aW.x+aJ.z+k*1.3); }
-      else if(aK>3.5&&!nrm){ p.x+=aJ.w*(.35+.65*aW.z)*sin(p.z*aJ.z-ph)*smoothstep(aJ.x,aJ.y,p.z); }
+      else if(aK>3.5&&aK<4.5){ if(!nrm) p.x+=aJ.w*(.35+.65*aW.z)*sin(p.z*aJ.z-ph)*smoothstep(aJ.x,aJ.y,p.z); }
+      else if(aK>4.5){ float w=ph+aJ.z, sw=sin(w), a=aJ.w*sw*aW.z, kb=aK<5.5?aJ.w*2.1*max(0.,-cos(w))*aW.z:-aJ.w*(.45+max(0.,-sw))*aW.z; vec2 kp=aK<5.5?vec2(aJ.x*.522,aJ.y):vec2(aJ.x-.28,aJ.y); float c=cos(kb), s=sin(kb); vec2 o=nrm?vec2(0.):kp, q=p.yz-o; p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); c=cos(a); s=sin(a); o=nrm?vec2(0.):aJ.xy; q=p.yz-o; p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); }
       return p; } void main() {`)
     .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=jt(normal,true);').replace('#include <begin_vertex>', 'vec3 transformed=jt(position,false); vL=(instanceMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader = dayPatch(thin(s.fragmentShader)).replace('void main() {', `${AIR} void main() {`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=max(vColor.rgb-1.,0.)*.8; { float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.); totalEmissiveRadiance+=(uHor*.35+uZnP*.2)*pow(1.-nv,3.)*.5*(.3+.7*dayK(normalize(vL))); }').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb=min(diffuseColor.rgb,vec3(1.));'); }, { bend: false });

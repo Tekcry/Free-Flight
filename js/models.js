@@ -13,7 +13,7 @@ const box = (x, y, z) => new T.BoxGeometry(x, y, z);
 const P = (g, c, ...a) => J(part(g, c, ...a)), B = (g, k, ...a) => J(role(part(g, W, ...a), 2, k)), R = (g, r, k, ...a) => J(role(part(g, W, ...a), r, k));
 
 // a skin stretched over rings of points (each ring the same count, going round), closed at both ends, facing outwards
-const loft = rings => {
+export const loft = rings => {
   const n = rings[0].length, m = rings.length, pos = [], ix = []; for (const r of rings) for (const p of r) pos.push(p[0], p[1], p[2]);
   for (let i = 0; i < m - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; ix.push(a, a + n, b, b, a + n, b + n); }
   for (const [i, f] of [[0, 1], [m - 1, 0]]) { const c = [0, 0, 0]; for (const p of rings[i]) { c[0] += p[0] / n; c[1] += p[1] / n; c[2] += p[2] / n; } const k = pos.length / 3; pos.push(...c); for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; if (f) ix.push(k, a, b); else ix.push(k, b, a); } }
@@ -171,3 +171,26 @@ export const PEOPLE = [
 export function parked(k) { const g0 = CARS[k].geo().rotateY(Math.PI / 2), g = new T.BufferGeometry(), c = new Float32Array(g0.attributes.color.array), put = (i, r, gr, b) => { c[i] = r; c[i + 1] = gr; c[i + 2] = b; };
   for (let i = 0; i < c.length; i += 3) { const r = c[i], f = c[i + 1]; if (r > 5.5) put(i, .85, .22, .16); else if (r > 3.5) put(i, 1, .95, .8); else if (r > 1.5) put(i, f, f, f); }
   g.setAttribute('position', g0.attributes.position); g.setAttribute('normal', g0.attributes.normal); g.setAttribute('color', new T.BufferAttribute(c, 3)); return g; }
+
+// ---------- flying cars: a hull with no wheels, a glass canopy, and lift pods that glow ----------
+// st: [z, half width, top, bottom] from tail to nose. can: [z0, z1, half width, base, top, where along it is tallest]. pods: [x, y, z, radius, length]
+function flyer(o) {
+  const { st, can, pods = [], paint = 1 } = o, ps = [], n = st.length, at = z => { for (let i = 1; i < n; i++) if (z <= st[i][0]) { const t = (z - st[i - 1][0]) / (st[i][0] - st[i - 1][0]); return st[i].map((v, k) => lerp(st[i - 1][k], v, t)); } return st[n - 1]; };
+  ps.push(B(loft(st.map(([z, w, t, b]) => { const m = (t + b) / 2; return [[w * .5, b, z], [w * .93, lerp(b, m, .45), z], [w, m, z], [w * .9, lerp(m, t, .72), z], [w * .5, t, z], [-w * .5, t, z], [-w * .9, lerp(m, t, .72), z], [-w, m, z], [-w * .93, lerp(b, m, .45), z], [-w * .5, b, z]]; })), paint));
+  if (can) { const [z0, z1, cw, cb, ct, pk = .6] = can, ring = (u, k) => { const z = lerp(z0, z1, u), w = cw * (.55 + .45 * Math.sin(u * Math.PI)), h = cb + (ct - cb) * k; return [[w, cb - .03, z], [w * .86, lerp(cb, h, .62), z], [w * .42, h, z], [-w * .42, h, z], [-w * .86, lerp(cb, h, .62), z], [-w, cb - .03, z]]; };
+    ps.push(P(loft([ring(0, .05), ring(pk * .45, .8), ring(pk, 1), ring(lerp(pk, 1, .55), .72), ring(1, .05)]), GLASS)); if (!LQ) { const zf = lerp(z0, z1, pk); ps.push(B(box(cw * 1.78, .05, .07), paint * .8, 0, ct - .005, zf), ...[-1, 1].map(s => B(box(.05, (ct - cb) * .62, .07), paint * .8, s * cw * .78, lerp(cb, ct, .58), zf, 0, 0, s * .42))); } }
+  for (const [x, y, z, r, l] of pods) { const g = WS; ps.push(B(new T.CylinderGeometry(r, r * .82, l, g), paint * .78, x, y, z, 1.5708), P(new T.CylinderGeometry(r * 1.06, r * 1.06, l * .16, g), DARK, x, y, z + l * .42, 1.5708), P(new T.CircleGeometry(r * .8, g), '#0c0e12', x, y, z + l * .505), R(new T.CircleGeometry(r * .7, g), 5, 2.6, x, y, z - l * .505, 0, Math.PI), R(new T.ConeGeometry(r * .5, l * .5, RS, 1, true), 5, 1.6, x, y, z - l * .74, -1.5708)); if (Math.abs(x) > .01) ps.push(B(box(Math.abs(x) - at(z)[1] * .6, r * .5, l * .5), paint * .86, x - Math.sign(x) * (Math.abs(x) - at(z)[1] * .6) / 2, y, z)); }
+  const [z1, w1, t1, b1] = st[n - 2], [z0, w0, t0, b0] = st[1];
+  for (const s of [-1, 1]) ps.push(R(box(w1 * .34, .09, .1), 4, 1.7, s * w1 * .58, lerp(b1, t1, .62), z1 + (st[n - 1][0] - z1) * .55), R(box(w0 * .5, .07, .08), 6, 1.5, s * w0 * .5, lerp(b0, t0, .7), z0 - .04));
+  for (const x of o.extra?.(ps, at) || []) ps.push(x);
+  return join(ps);
+}
+const glowPad = (x, z, w, d, y) => R(box(w, .03, d), 5, 1.1, x, y, z);
+export const FLYERS = {
+  hover: { hit: 2.6, geo: () => flyer({ st: [[-2.9, .5, .16, -.08], [-2.55, 1.05, .34, -.3], [-1.2, 1.28, .46, -.46], [.6, 1.22, .4, -.48], [1.9, .95, .2, -.42], [2.6, .6, .04, -.3], [2.92, .28, -.08, -.2]], can: [-1.05, 1.45, .92, .3, .86, .42], pods: [[1.32, -.08, -1.75, .34, 1.7], [-1.32, -.08, -1.75, .34, 1.7]],
+    extra: () => [...[-1, 1].flatMap(s => [B(quad([s * .7, .36, -2.1], [s * .82, .98, -2.85], [s * .82, .98, -2.5], [s * .7, .38, -1.45], [s, .1, 0]), .7), B(quad([s * .7, .36, -2.1], [s * .82, .98, -2.85], [s * .82, .98, -2.5], [s * .7, .38, -1.45], [-s, -.1, 0]), .7), glowPad(s * .7, .3, .3, 2.4, -.47)]), B(box(1.9, .05, .34), .7, 0, .98, -2.68), P(box(1.4, .1, .05), DARK, 0, -.16, 2.72)] }) },
+  skycab: { hit: 2.4, geo: () => flyer({ st: [[-2.2, .55, .5, -.1], [-1.95, 1.0, .62, -.42], [-.6, 1.12, .7, -.55], [.9, 1.1, .62, -.55], [1.85, .86, .36, -.45], [2.25, .4, .12, -.25]], can: [-1.5, 1.75, .96, .52, 1.28, .5], pods: [[1.22, -.3, -1.2, .3, .9], [-1.22, -.3, -1.2, .3, .9], [1.18, -.3, 1.0, .26, .8], [-1.18, -.3, 1.0, .26, .8]],
+    extra: () => [R(box(.5, .16, .22), 9, 1.5, 0, 1.36, -.1), P(box(2.26, .16, 3.2), '#1a1c22', 0, .12, 0), glowPad(0, 0, 1.2, 2.6, -.56)] }) },
+  skyvan: { hit: 3.2, geo: () => flyer({ st: [[-3.2, .9, 1.3, -.3], [-3.05, 1.15, 1.42, -.5], [.4, 1.15, 1.42, -.55], [1.5, 1.12, 1.3, -.55], [2.5, 1.0, .5, -.5], [3.1, .6, .2, -.3]], pods: [[1.42, -.35, -2.2, .34, 1.1], [-1.42, -.35, -2.2, .34, 1.1], [1.4, -.35, 1.3, .3, 1.0], [-1.4, -.35, 1.3, .3, 1.0]],
+    extra: () => [P(quad([-.95, .62, 2.5], [.95, .62, 2.5], [1.0, 1.3, 1.56], [-1.0, 1.3, 1.56], [0, .5, 1]), GLASS), ...[-1, 1].flatMap(s => [P(quad([s * 1.14, .7, 1.5], [s * 1.02, .64, 2.35], [s * 1.12, 1.22, 1.55], [s * 1.14, 1.22, .8], [s, 0, 0]), GLASS), P(box(.03, 1.5, 3.3), '#d8dde5', s * 1.16, .5, -1.3), B(box(.035, .34, 3.32), 1, s * 1.165, .38, -1.3)]), P(box(2.0, .1, 1.8), '#8a909c', 0, 1.46, -1.4), glowPad(0, -.4, 1.6, 4.4, -.57)] }) },
+};

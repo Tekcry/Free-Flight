@@ -2,7 +2,8 @@
 // has an address. Everything is worked out in the planet's own frame; far plots are drawn as simple towers, near ones in full.
 import * as T from 'three';
 import { U, CFG, toon, v3, clamp, lerp, ss, damp, noise } from './util.js';
-import { CITY, QUARTERS, KITS, FOLK, FLOCK, CARS, SHIPS, add, fuse } from './worlds.js';
+import { CITY, QUARTERS, KITS, CARS, SHIPS, add, fuse } from './worlds.js';
+import { FOLK, FLOCK } from './creatures.js';
 import { Orb, FACE, HEX, AIR, dayPatch, glv, Y } from './orb.js';
 import { Wild } from './wild.js';
 import { VERDANI, NYMBRA, KORRAD } from './wilds.js';
